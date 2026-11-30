@@ -34,8 +34,13 @@ Deno.serve(async request => {
       .eq('paystack_reference', reference).eq('user_id', user.id).maybeSingle()
     if (orderError || !order) return response(request, { error: 'Payment does not match an order on this account.' }, 404)
     const transaction = await verifyPaystackTransaction(reference)
-    const paid = await settleTransaction(reference, transaction)
-    return response(request, { paid, order_id: order.public_id, payment_status: paid ? 'Paid' : 'Failed' })
+    const paymentState = await settleTransaction(reference, transaction)
+    return response(request, {
+      paid: paymentState === 'paid',
+      pending: paymentState === 'pending',
+      order_id: order.public_id,
+      payment_status: paymentState === 'paid' ? 'Paid' : paymentState === 'failed' ? 'Failed' : 'Pending',
+    })
   } catch (error) {
     console.error('Paystack verification error:', error)
     return response(request, { error: error instanceof Error ? error.message : 'Could not verify payment.' }, 502)
