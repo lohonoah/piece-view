@@ -245,7 +245,7 @@ function getPaymentReference(route: string) {
 
 export function PaymentReturnPage({ route, setCart }: { route: string; setCart: (items: any[]) => void }) {
   const reference = getPaymentReference(route)
-  const [state, setState] = useState<'checking' | 'paid' | 'failed' | 'error'>(
+  const [state, setState] = useState<'checking' | 'paid' | 'failed' | 'pending' | 'error'>(
     !reference ? 'failed' : !supabase ? 'error' : 'checking'
   )
   const [message, setMessage] = useState(
@@ -264,8 +264,12 @@ export function PaymentReturnPage({ route, setCart }: { route: string; setCart: 
       if (data.paid) {
         setState('paid'); setMessage(`Payment confirmed for order ${data.order_id}.`)
         setCart([]); localStorage.setItem('pieceview_cart', '[]')
-      } else { setState('failed'); setMessage('Paystack did not confirm payment. Your cart is still available to retry.') }
+      } else if (data.pending) {
+        setState('pending'); setMessage('Paystack is still processing this payment. Your order and cart are being kept safe. Check again shortly.')
+      } else {
+        setState('failed'); setMessage('Paystack confirmed that this payment was not completed. Your cart is still available to retry.')
+      }
     }).catch(() => { setState('error'); setMessage('We could not verify this payment yet. Please retry shortly.') })
   }, [reference, setCart])
-  return <section className="payment-return-page" aria-live="polite"><p className="landing-eyebrow">PAYSTACK CHECKOUT</p><h1>{state === 'checking' ? 'Confirming payment' : state === 'paid' ? 'Payment received' : state === 'failed' ? 'Payment not completed' : 'We’re checking your payment'}</h1><p>{message}</p>{state !== 'checking' && <div><button onClick={() => { window.location.hash = state === 'paid' ? '#/dashboard/orders' : '#/cart' }}>{state === 'paid' ? 'View my orders' : 'Return to cart'}</button>{state === 'error' && <button className="payment-retry" onClick={() => { ran.current = false; setState('checking'); setMessage('Confirming your payment with Paystack…'); window.location.reload() }}>Retry verification</button>}</div>}</section>
+  return <section className="payment-return-page" aria-live="polite"><p className="landing-eyebrow">PAYSTACK CHECKOUT</p><h1>{state === 'checking' ? 'Confirming payment' : state === 'paid' ? 'Payment received' : state === 'failed' ? 'Payment not completed' : state === 'pending' ? 'Payment is processing' : 'We’re checking your payment'}</h1><p>{message}</p>{state !== 'checking' && <div><button onClick={() => { if (state === 'pending') { window.location.reload(); return }; window.location.hash = state === 'paid' ? '#/dashboard/orders' : '#/cart' }}>{state === 'paid' ? 'View my orders' : state === 'pending' ? 'Check again' : 'Return to cart'}</button>{state === 'error' && <button className="payment-retry" onClick={() => { ran.current = false; setState('checking'); setMessage('Confirming your payment with Paystack…'); window.location.reload() }}>Retry verification</button>}</div>}</section>
 }
