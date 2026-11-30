@@ -19,7 +19,13 @@ export async function verifyPaystackTransaction(reference: string) {
   return result.data as { status: string; amount: number; currency: string; reference: string }
 }
 
-export async function settleTransaction(reference: string, transaction: { status: string; amount: number; currency: string }) {
+export async function settleTransaction(reference: string, transaction: { status: string; amount: number; currency: string }): Promise<'paid' | 'failed' | 'pending'> {
+  // Only terminal outcomes should settle the order. Paystack can return
+  // pending/processing/ongoing while a customer is still completing payment.
+  if (transaction.status !== 'success' && transaction.status !== 'failed' && transaction.status !== 'abandoned') {
+    return 'pending'
+  }
+
   const admin = serviceClient()
   const succeeded = transaction.status === 'success'
   const { error } = await admin.rpc('settle_paystack_order', {
@@ -29,7 +35,7 @@ export async function settleTransaction(reference: string, transaction: { status
     p_currency: transaction.currency,
   })
   if (error) throw new Error(error.message)
-  return succeeded
+  return succeeded ? 'paid' : 'failed'
 }
 
 export async function isValidWebhookSignature(rawBody: string, headers: Headers) {
