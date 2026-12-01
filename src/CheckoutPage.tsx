@@ -6,6 +6,7 @@ import { bankTransferConfig, bankTransferIsConfigured } from './lib/paymentConfi
 import type { PaymentMethod } from './types'
 import type { CartItem } from './types'
 import { clearCheckoutAttemptToken, createCheckoutFingerprint, getCheckoutAttemptToken, getUnavailableCartItems } from './commerce'
+import { getStoreSettings } from './settings'
 import './CheckoutPage.css'
 
 const paystackEnabled = import.meta.env.VITE_PAYSTACK_ENABLED === 'true'
