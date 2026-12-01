@@ -8,7 +8,7 @@ This file records the recent project decisions and shipped work so the next sess
 
 - Polish the Piece View web app, starting with the admin experience and then improving the customer storefront.
 - Use the supplied Piece View logo and matching brand colors; provide a favicon that fits the identity.
-- Keep payment provider verification work paused while Paystack verifies the account.
+- Continue Paystack setup locally while Paystack account verification is pending; do not enable live payment keys until the account is approved.
 
 ## Work completed
 
@@ -44,6 +44,6 @@ This file records the recent project decisions and shipped work so the next sess
 
 ## Pending / next checks
 
-- Paystack account verification is still pending; resume payment-provider work after verification completes.
+- Paystack account verification is still pending. The integration, database migration, and Edge Functions are implemented; add test keys and deploy the Paystack functions after approval or for staging tests.
 - Test and push current commit to `master` to trigger Vercel deployment.
 - On a phone, refresh the production app and confirm the sign-up dialog scrolls with the keyboard open, the customer header shows the signed-in state, and the admin drawer navigation accepts taps.

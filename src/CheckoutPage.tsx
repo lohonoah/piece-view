@@ -40,6 +40,47 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
   const [copied, setCopied] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
+  const [promoInput, setPromoInput] = useState('')
+  const [appliedPromo, setAppliedPromo] = useState<{ code: string; label: string; discountAmount: number } | null>(null)
+  const [promoMessage, setPromoMessage] = useState<{ text: string; error: boolean } | null>(null)
+
+  const storeSettings = getStoreSettings()
+
+  const handleApplyPromo = (e: React.FormEvent) => {
+    e.preventDefault()
+    const cleanCode = promoInput.trim().toUpperCase()
+    if (!cleanCode) return
+    const promo = storeSettings.promoCodes[cleanCode]
+    if (!promo) {
+      setPromoMessage({ text: 'Invalid promo code', error: true })
+      return
+    }
+    if (promo.minOrder && cartTotal < promo.minOrder) {
+      setPromoMessage({ text: `Minimum order of ₦${promo.minOrder.toLocaleString('en-NG')} required for this code`, error: true })
+      return
+    }
+    const discount = promo.type === 'percent'
+      ? Math.round((cartTotal * promo.value) / 100)
+      : Math.min(promo.value, cartTotal)
+
+    setAppliedPromo({
+      code: cleanCode,
+      label: promo.label,
+      discountAmount: discount,
+    })
+    setPromoMessage({ text: `Applied: ${promo.label}`, error: false })
+  }
+
+  const handleRemovePromo = () => {
+    setAppliedPromo(null)
+    setPromoInput('')
+    setPromoMessage(null)
+  }
+
+  const shippingFee = 2500
+  const discountAmount = appliedPromo ? appliedPromo.discountAmount : 0
+  const finalOrderTotal = Math.max(0, cartTotal - discountAmount) + shippingFee
+
   const copyAccountNumber = (acc: string) => {
     navigator.clipboard?.writeText(acc).then(() => {
       setCopied(true)
@@ -233,7 +274,45 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
       {payment === 'Paystack' && <p className="checkout-payment-hint">You'll be redirected to Paystack to pay by card, USSD, or online bank transfer.</p>}
     </fieldset>
     <button type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
-  </form><aside className="cart-summary"><h2>Payment summary</h2><div><span>Subtotal · {cart.length} items</span><strong>₦{cartTotal.toLocaleString('en-NG')}</strong></div><div><span>Delivery <small className="checkout-delivery-note">(estimated)</small></span><strong>₦2,500</strong></div><div><span>Total</span><strong>₦{(cartTotal + 2500).toLocaleString('en-NG')}</strong></div></aside></section>
+  </form><aside className="cart-summary">
+    <h2>Payment summary</h2>
+    <div><span>Subtotal · {cart.length} items</span><strong>₦{cartTotal.toLocaleString('en-NG')}</strong></div>
+    <div><span>Delivery <small className="checkout-delivery-note">(estimated)</small></span><strong>₦{shippingFee.toLocaleString('en-NG')}</strong></div>
+    
+    {appliedPromo && (
+      <div className="summary-discount-row">
+        <span>Discount ({appliedPromo.code})</span>
+        <div className="discount-tag-val">
+          <strong className="discount-amount">−₦{discountAmount.toLocaleString('en-NG')}</strong>
+          <button type="button" className="remove-promo-btn" onClick={handleRemovePromo} title="Remove promo code">×</button>
+        </div>
+      </div>
+    )}
+
+    <div className="summary-total-row"><span>Total</span><strong>₦{finalOrderTotal.toLocaleString('en-NG')}</strong></div>
+
+    <div className="checkout-promo-box">
+      <label htmlFor="promo-input">Gift card or promo code</label>
+      <div className="promo-input-row">
+        <input
+          id="promo-input"
+          value={promoInput}
+          onChange={e => { setPromoInput(e.target.value); setPromoMessage(null) }}
+          placeholder="e.g. WELCOME10"
+          autoCapitalize="characters"
+        />
+        <button type="button" onClick={handleApplyPromo}>Apply</button>
+      </div>
+      {promoMessage && (
+        <p className={`promo-message ${promoMessage.error ? 'error' : 'success'}`}>
+          {promoMessage.text}
+        </p>
+      )}
+      <div className="active-promos-hint">
+        <small>Available perks: <strong>WELCOME10</strong> (10% off) · <strong>PIECEVIP</strong> (₦15k off orders &gt; ₦100k)</small>
+      </div>
+    </div>
+  </aside></section>
 }
 
 function getPaymentReference(route: string) {

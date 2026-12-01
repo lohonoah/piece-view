@@ -1,12 +1,13 @@
 import { BrandMark } from './BrandMark'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { ArrowRight, Bell, ChevronRight, CircleHelp, Heart, LayoutDashboard, LogOut, MapPin, Menu, MessageCircle, Package, RotateCcw, Search, Settings, ShoppingBag, Star, X } from 'lucide-react'
+import { ArrowRight, Bell, ChevronRight, CircleHelp, Clock, Heart, LayoutDashboard, LogOut, MapPin, Menu, MessageCircle, Package, RotateCcw, Search, Settings, ShoppingBag, Star, X } from 'lucide-react'
 import { AdminCatalog } from './AdminCatalog'
 import { AdminOrders } from './AdminOrders'
 import { CheckoutPage, PaymentReturnPage } from './CheckoutPage'
 import { MarketingAdmin } from './MarketingAdmin'
 import { TrackingPage } from './TrackingPage'
 import { mapCatalogProduct, PRODUCT_CATEGORIES, type CatalogProduct } from './catalog'
+import { getStoreSettings } from './settings'
 import './AppNew.css'
 import './AdminDesign.css'
 import './CustomerDesign.css'
@@ -94,6 +95,7 @@ function App(){
   const [backendReady,setBackendReady]=useState(false)
   const [notificationsOpen,setNotificationsOpen]=useState(false)
   const [notifications,setNotifications]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem('pieceview_notifications')||'[]')}catch{return []}})
+  const [miniCartOpen,setMiniCartOpen]=useState(false)
   const [authStatus,setAuthStatus]=useState<'sent'|'verified'|null>(null)
   const [catalogProducts,setCatalogProducts]=useState<CatalogProduct[]>([])
   const [catalogLoading,setCatalogLoading]=useState(Boolean(supabase))
@@ -279,12 +281,12 @@ function App(){
 
   const totalCartCount = cart.reduce((total, item) => total + (item.quantity || 1), 0)
   const publicCustomerRoute=hash.startsWith('#/shop')||hash.startsWith('#/cart')||hash.startsWith('#/wishlist')||hash.startsWith('#/checkout')||hash.startsWith('#/payment/verify')||hash.startsWith('#/support')||hash.startsWith('#/shipping')||hash.startsWith('#/returns')||hash.startsWith('#/privacy')
-  if(publicCustomerRoute)return <><CustomerPage route={hash} cart={cart} setCart={setCart} setOrders={setOrders} setNotifications={setNotifications} wishlist={wishlist} setWishlist={setWishlist} setNotice={setNotice} openAuth={openAuth} signedIn={signedIn} currentUser={currentUser} authReady={authReady} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError}/><MovableCartBag cartCount={totalCartCount}/></>
+  if(publicCustomerRoute)return <><CustomerPage route={hash} cart={cart} setCart={setCart} setOrders={setOrders} setNotifications={setNotifications} wishlist={wishlist} setWishlist={setWishlist} setNotice={setNotice} openAuth={openAuth} signedIn={signedIn} currentUser={currentUser} authReady={authReady} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError}/><MovableCartBag cartCount={totalCartCount} onOpen={()=>setMiniCartOpen(true)} /><MiniCartDrawer isOpen={miniCartOpen} onClose={()=>setMiniCartOpen(false)} cart={cart} setCart={setCart} productList={catalogProducts} setNotice={setNotice}/></>
 
   const admin=window.location.pathname.replace(/\/$/, '')==='/admin'||hash==='#/admin'
   if(admin){if(!signedIn)return <AdminPasswordLogin/>;if(adminRoleLoading)return <AdminAccessLoading/>;if(!isAdmin)return <AdminAccessDenied denied error={adminRoleError}/>;return <AdminPage user={currentUser}/>}
 
-  if(!dashboard) return <><Landing openAuth={openAuth} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} signedIn={signedIn} currentUser={currentUser} authReady={authReady} cartCount={totalCartCount} wishlistCount={wishlist.length}/>{authOpen&&<AuthModal close={closeAuth} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />}<MovableCartBag cartCount={totalCartCount}/></>
+  if(!dashboard) return <><Landing openAuth={openAuth} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} signedIn={signedIn} currentUser={currentUser} authReady={authReady} cartCount={totalCartCount} wishlistCount={wishlist.length}/>{authOpen&&<AuthModal close={closeAuth} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />}<MovableCartBag cartCount={totalCartCount} onOpen={()=>setMiniCartOpen(true)} /><MiniCartDrawer isOpen={miniCartOpen} onClose={()=>setMiniCartOpen(false)} cart={cart} setCart={setCart} productList={catalogProducts} setNotice={setNotice}/></>
 
   const go=(name:string)=>navigate(`#/dashboard/${name}`)
 
@@ -330,9 +332,182 @@ privacy:{title:'Privacy policy',sections:[{heading:'What we collect',body:'We co
 {heading:'Your data',body:'We do not sell your personal information. Data is stored securely using Supabase. You may request deletion of your account and associated data by contacting us.'}]}}[kind]
 return <main className="policy-page"><section><p className="landing-eyebrow">PIECE VIEW</p><h1>{policies.title}</h1>{policies.sections.map(s=><div className="policy-section" key={s.heading}><h2>{s.heading}</h2><p>{s.body}</p></div>)}<button onClick={()=>navigate('#/')}>Return to store</button></section></main>}
 
-function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,saved:boolean,onSave:()=>void,onAdd:()=>void}){
+export function MiniCartDrawer({
+  isOpen,
+  onClose,
+  cart,
+  setCart,
+  productList,
+  setNotice,
+}: {
+  isOpen: boolean
+  onClose: () => void
+  cart: any[]
+  setCart: (items: any[]) => void
+  productList: CatalogProduct[]
+  setNotice: (msg: string) => void
+}) {
+  const persist = (key: string, next: any[]) => localStorage.setItem(key, JSON.stringify(next))
+  const subtotal = cart.reduce((total, item) => {
+    const unitPrice = item.price ?? (productList.find(p => p.name === item.name)?.price || 0)
+    return total + unitPrice * (item.quantity || 1)
+  }, 0)
+
+  const freeShippingThreshold = 100000
+  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal)
+
+  if (!isOpen) return null
+
+  return (
+    <>
+      <div className="mini-cart-backdrop" onClick={onClose} aria-hidden="true" />
+      <aside className="mini-cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag drawer">
+        <header className="mini-cart-header">
+          <h2>Your Bag ({cart.reduce((t, i) => t + (i.quantity || 1), 0)})</h2>
+          <button type="button" className="mini-cart-close-btn" onClick={onClose} aria-label="Close cart drawer">
+            <X size={20} />
+          </button>
+        </header>
+
+        <div className="mini-cart-perks-bar">
+          {remainingForFreeShipping > 0 ? (
+            <span>Add <strong>₦{remainingForFreeShipping.toLocaleString('en-NG')}</strong> more for Free Lagos Delivery!</span>
+          ) : (
+            <span>✓ You unlocked <strong>Free Lagos Express Delivery</strong>!</span>
+          )}
+        </div>
+
+        <div className="mini-cart-body">
+          {cart.length === 0 ? (
+            <div className="mini-cart-empty">
+              <ShoppingBag size={38} strokeWidth={1.5} color="#858c7e" />
+              <h3>Your bag is empty</h3>
+              <p>Discover our signature hair pieces and effortless styles.</p>
+              <button
+                type="button"
+                className="mini-cart-checkout-btn"
+                onClick={() => { onClose(); navigate('#/shop') }}
+              >
+                Shop Collection
+              </button>
+            </div>
+          ) : (
+            cart.map(item => {
+              const liveProduct = productList.find(p => p.name === item.name)
+              const unitPrice = item.price ?? (liveProduct?.price || 0)
+              const maxStock = Math.min(liveProduct?.stock_quantity ?? 20, 20)
+
+              return (
+                <article className="mini-cart-item" key={item.cartKey || item.name}>
+                  <img src={item.image || liveProduct?.image} alt={item.name} />
+                  <div className="mini-cart-item-details">
+                    <h4>{item.name}</h4>
+                    {item.customOptions && (
+                      <p className="mini-cart-item-options">
+                        {item.customOptions.capSize?.split(' ')[0]} · {item.customOptions.density?.split(' ')[0]} · {item.customOptions.laceType?.includes('Brown') ? 'Brown Lace' : 'HD Lace'}
+                      </p>
+                    )}
+                    <span className="mini-cart-item-price">
+                      ₦{(unitPrice * (item.quantity || 1)).toLocaleString('en-NG')}
+                    </span>
+                  </div>
+                  <div className="mini-cart-item-actions">
+                    <div className="mini-cart-qty-ctrl">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = cart.map(row => (row.cartKey || row.name) === (item.cartKey || item.name)
+                            ? { ...row, quantity: Math.max(1, (row.quantity || 1) - 1) }
+                            : row)
+                          setCart(next)
+                          persist('pieceview_cart', next)
+                        }}
+                      >
+                        −
+                      </button>
+                      <span>{item.quantity || 1}</span>
+                      <button
+                        type="button"
+                        disabled={(item.quantity || 1) >= maxStock}
+                        onClick={() => {
+                          if ((item.quantity || 1) >= maxStock) {
+                            setNotice('Stock limit reached for this item')
+                            return
+                          }
+                          const next = cart.map(row => (row.cartKey || row.name) === (item.cartKey || item.name)
+                            ? { ...row, quantity: (row.quantity || 1) + 1 }
+                            : row)
+                          setCart(next)
+                          persist('pieceview_cart', next)
+                        }}
+                      >
+                        +
+                      </button>
+                    </div>
+                    <button
+                      type="button"
+                      className="mini-cart-remove-btn"
+                      onClick={() => {
+                        const next = cart.filter(row => (row.cartKey || row.name) !== (item.cartKey || item.name))
+                        setCart(next)
+                        persist('pieceview_cart', next)
+                      }}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </article>
+              )
+            })
+          )}
+        </div>
+
+        {cart.length > 0 && (
+          <footer className="mini-cart-footer">
+            <div className="mini-cart-subtotal-row">
+              <span>Subtotal</span>
+              <strong>₦{subtotal.toLocaleString('en-NG')}</strong>
+            </div>
+            <button
+              type="button"
+              className="mini-cart-checkout-btn"
+              onClick={() => { onClose(); navigate('#/checkout') }}
+            >
+              Checkout Now · ₦{subtotal.toLocaleString('en-NG')}
+            </button>
+            <button
+              type="button"
+              className="mini-cart-view-btn"
+              onClick={() => { onClose(); navigate('#/cart') }}
+            >
+              View Full Cart
+            </button>
+          </footer>
+        )}
+      </aside>
+    </>
+  )
+}
+
+function ProductDetail({
+  product,
+  saved,
+  onSave,
+  onAdd,
+}: {
+  product: CatalogProduct
+  saved: boolean
+  onSave: () => void
+  onAdd: (customizedItem: any) => void
+}) {
   const [activeTab, setActiveTab] = useState<'details' | 'construction' | 'reviews'>('details')
   const [activeImg, setActiveImg] = useState(product.image)
+  const [capSize, setCapSize] = useState('Medium (21.5" - 22.5")')
+  const [density, setDensity] = useState('180% (Signature Fullness)')
+  const [laceType, setLaceType] = useState('Ultra HD Swiss Lace')
+
+  const extraDensityCost = density.includes('210%') ? 15000 : 0
+  const effectivePrice = product.price + extraDensityCost
 
   const galleryImages = [
     product.image,
@@ -341,9 +516,29 @@ function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,save
     '/hair/soft-layers.jpg',
   ].filter(Boolean)
 
+  const storeSettings = getStoreSettings()
+  const cleanPhone = storeSettings.whatsappNumber.replace(/[^0-9]/g, '') || '2348000000000'
+
   const whatsappMessage = encodeURIComponent(
-    `Hello Piece View, I am interested in: "${product.name}" (₦${product.price.toLocaleString('en-NG')}). Please share availability and custom sizing details.`
+    `Hello Piece View, I am interested in ordering: "${product.name}"\n` +
+    `• Cap Size: ${capSize}\n` +
+    `• Density: ${density}\n` +
+    `• Lace: ${laceType}\n` +
+    `• Total: ₦${effectivePrice.toLocaleString('en-NG')}\n` +
+    `Please confirm dispatch availability.`
   )
+
+  const handleAdd = () => {
+    onAdd({
+      ...product,
+      price: effectivePrice,
+      customOptions: {
+        capSize,
+        density,
+        laceType,
+      },
+    })
+  }
 
   return (
     <section className="product-detail">
@@ -391,8 +586,86 @@ function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,save
               'A carefully selected Piece View style, chosen for a natural finish and effortless wear.'}
           </p>
 
-          <CatalogPrice product={product} />
+          <div className="product-detail-price-box">
+            <div className="catalog-price">
+              <strong>₦{effectivePrice.toLocaleString('en-NG')}</strong>
+              {extraDensityCost > 0 && <small style={{ marginLeft: '8px', color: '#b66a54', fontWeight: 600, fontSize: '11px' }}>(Includes +₦15,000 for 210% Density)</small>}
+            </div>
+          </div>
           <CatalogStock product={product} />
+
+          {/* Delivery Countdown Ticker */}
+          <div className="delivery-countdown-banner">
+            <Clock size={16} className="delivery-countdown-icon" />
+            <span>
+              Order within the next <strong>2 hrs 45 mins</strong> for Lagos dispatch tomorrow morning!
+            </span>
+          </div>
+
+          {/* Wig Customization Controls */}
+          <div className="wig-customization-box">
+            <div className="custom-option-group">
+              <div className="custom-option-header">
+                <strong>Cap Size</strong>
+                <span>{capSize}</span>
+              </div>
+              <div className="custom-option-pills">
+                {['Small (21" - 21.5")', 'Medium (21.5" - 22.5")', 'Large (22.5" - 23.5")'].map(size => (
+                  <button
+                    type="button"
+                    key={size}
+                    className={`option-pill-btn ${capSize === size ? 'active' : ''}`}
+                    onClick={() => setCapSize(size)}
+                  >
+                    {size.split(' ')[0]} <small>({size.match(/\((.+)\)/)?.[1]})</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="custom-option-group">
+              <div className="custom-option-header">
+                <strong>Hair Density</strong>
+                <span>{density}</span>
+              </div>
+              <div className="custom-option-pills">
+                {[
+                  { label: '150% (Natural Light)', extra: 0 },
+                  { label: '180% (Signature Fullness)', extra: 0 },
+                  { label: '210% (Ultra Glam)', extra: 15000 },
+                ].map(opt => (
+                  <button
+                    type="button"
+                    key={opt.label}
+                    className={`option-pill-btn ${density.startsWith(opt.label.split(' ')[0]) ? 'active' : ''}`}
+                    onClick={() => setDensity(opt.label)}
+                  >
+                    {opt.label.split(' ')[0]}
+                    {opt.extra > 0 && <span className="pill-extra">+₦15,000</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="custom-option-group">
+              <div className="custom-option-header">
+                <strong>Lace Specification</strong>
+                <span>{laceType}</span>
+              </div>
+              <div className="custom-option-pills">
+                {['Ultra HD Swiss Lace', 'Medium Brown HD Lace'].map(lace => (
+                  <button
+                    type="button"
+                    key={lace}
+                    className={`option-pill-btn ${laceType === lace ? 'active' : ''}`}
+                    onClick={() => setLaceType(lace)}
+                  >
+                    {lace}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
 
           <p className="product-detail-stock">
             {(product.stock_quantity ?? 0) > 0
@@ -403,7 +676,7 @@ function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,save
           <div className="product-detail-actions">
             <button
               className="detail-add-cart-btn"
-              onClick={onAdd}
+              onClick={handleAdd}
               disabled={(product.stock_quantity ?? 0) <= 0}
             >
               Add to cart
@@ -416,7 +689,7 @@ function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,save
 
           <a
             className="product-whatsapp-btn"
-            href={`https://wa.me/2348000000000?text=${whatsappMessage}`}
+            href={`https://wa.me/${cleanPhone}?text=${whatsappMessage}`}
             target="_blank"
             rel="noreferrer"
             aria-label="Order or inquire via WhatsApp"
@@ -471,8 +744,8 @@ function ProductDetail({product,saved,onSave,onAdd}:{product:CatalogProduct,save
                 <div className="tab-pane">
                   <ul>
                     <li><strong>Lace Type:</strong> Ultra-thin Real HD Swiss Lace (melts into all skin tones).</li>
-                    <li><strong>Cap Size:</strong> Medium (fits 21.5" - 22.5" with adjustable straps & inner combs).</li>
-                    <li><strong>Density:</strong> 180% full luxury density.</li>
+                    <li><strong>Cap Size:</strong> Custom fitted (Small 21", Medium 22.5", Large 23.5" with inner comb anchors).</li>
+                    <li><strong>Density:</strong> Choice of 150%, 180% signature fullness, or 210% ultra-luxury.</li>
                     <li><strong>Elastic Band:</strong> Built-in removable band for 100% glueless installation.</li>
                   </ul>
                 </div>
@@ -534,7 +807,7 @@ function AdminAccessDenied({denied=true,error=''}:{denied?:boolean,error?:string
 
 function AdminPage({user}:{user:{name:string,email:string}|null}){const [tab,setTab]=useState('overview');const [menuOpen,setMenuOpen]=useState(false);useEffect(()=>{if(!menuOpen)return;const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setMenuOpen(false)};window.addEventListener('keydown',closeOnEscape);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',closeOnEscape)}},[menuOpen]);const [profiles,setProfiles]=useState<any[]>([]);const [notes,setNotes]=useState<any[]>([]);const [orders,setOrders]=useState<any[]>([]);const [inventory,setInventory]=useState<any[]>([]);const [activity,setActivity]=useState<any[]>([]);const [customerActivity,setCustomerActivity]=useState<any[]>([]);const [selectedCustomer,setSelectedCustomer]=useState<any|null>(null);const [title,setTitle]=useState('');const [body,setBody]=useState('');const [message,setMessage]=useState('');const [customerDataError,setCustomerDataError]=useState('');const [adminPeriod,setAdminPeriod]=useState('Year');const registeredCustomers=profiles.filter(profile=>profile.role==='customer');useEffect(()=>{if(!supabase)return;const client=supabase;Promise.all([client.rpc('admin_list_customers'),client.from('admin_notes').select('*').order('created_at',{ascending:false}),client.from('admin_orders').select('*').order('created_at',{ascending:false}),client.from('catalog_products').select('*').order('created_at',{ascending:false}),client.from('admin_activity').select('*').order('created_at',{ascending:false}).limit(20),client.rpc('admin_list_customer_activity')]).then(([users,privateNotes,orderRows,stockRows,activityRows,customerActivityRows])=>{if(users.error)setCustomerDataError(users.error.message);else setProfiles(users.data||[]);if(customerActivityRows.error)setCustomerDataError(customerActivityRows.error.message);setNotes(privateNotes.data||[]);if(orderRows.error)setCustomerDataError(orderRows.error.message);else setOrders(orderRows.data||[]);if(stockRows.error)setMessage(stockRows.error.message);else setInventory((stockRows.data||[]).map(mapCatalogProduct));setActivity(activityRows.data||[]);setCustomerActivity(customerActivityRows.data||[])})},[]);useEffect(()=>{if(!supabase)return;const client=supabase;let active=true;const reload=async()=>{const [users,customerRows]=await Promise.all([client.rpc('admin_list_customers'),client.rpc('admin_list_customer_activity')]);if(!active)return;setCustomerDataError(users.error?.message||customerRows.error?.message||'');if(!users.error)setProfiles(users.data||[]);if(!customerRows.error)setCustomerActivity(customerRows.data||[])};reload();const interval=window.setInterval(reload,15000);const channel=client.channel('admin-live-customers').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},reload).on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_customer_activity'},reload).subscribe();return()=>{active=false;window.clearInterval(interval);client.removeChannel(channel)}},[]);const addNote=async(event:React.FormEvent)=>{event.preventDefault();if(!title.trim()||!body.trim())return setMessage('Add a title and message.');if(!supabase)return;const {data:{user:authUser}}=await supabase.auth.getUser();if(!authUser)return;const {error}=await supabase.from('admin_notes').insert({owner_id:authUser.id,title:title.trim(),body:body.trim()});if(error)setMessage(error.message);else{setTitle('');setBody('');setMessage('Private note saved');const {data}=await supabase.from('admin_notes').select('*').order('created_at',{ascending:false});setNotes(data||[])}};const tabs=[['overview','Overview'],['users','Users'],['analytics','Analytics'],['customers','Customers'],['orders','Orders'],['inventory','Products'],['marketing','Marketing'],['notes','Private notes'],['activity','Activity'],['settings','Settings']];return <main className="admin-page"><aside id="admin-navigation" className={`admin-sidebar ${menuOpen?'open':''}`}><button type="button" className="admin-mobile-close" aria-label="Close admin menu" onClick={()=>setMenuOpen(false)}><X/></button><div className="admin-brand"><BrandMark/><strong>PIECE VIEW</strong></div><span>Administrator</span><nav>{tabs.map(([key,label])=><button key={key} className={tab===key?'active':''} onClick={()=>{setTab(key);setMenuOpen(false)}}>{label}</button>)}</nav><button className="admin-logout" onClick={async()=>{if(supabase)await supabase.auth.signOut();navigate('#/')}}>Sign out</button></aside>{menuOpen&&<button type="button" className="admin-menu-backdrop" aria-label="Close admin menu" onClick={()=>setMenuOpen(false)}/>}<section className="admin-main"><header><button type="button" className="admin-header-menu" aria-label="Open admin menu" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={()=>setMenuOpen(true)}><Menu/></button><div><p>ADMINISTRATION</p><h1>{tabs.find(item=>item[0]===tab)?.[1]}</h1></div><div className="admin-user"><span>{user?.name||'Administrator'}</span><small>{user?.email}</small></div></header>{customerDataError&&<p className="admin-message" role="alert">{customerDataError}</p>}{tab==='overview'&&<><section className="admin-stats"><article><span>Registered customers</span><strong>{registeredCustomers.length}</strong><small>Customer accounts</small></article><article><span>Orders</span><strong>{orders.length}</strong><small>Recorded transactions</small></article><article><span>Shop products</span><strong>{inventory.filter(item=>item.active!==false).length}</strong><small>Active catalog items</small></article><article><span>Private notes</span><strong>{notes.length}</strong><small>Admin-only records</small></article></section><section className="admin-panels"><article><h2>Recent users</h2>{profiles.slice(0,6).map(profile=><div className="admin-row" key={profile.id}><strong>{profile.full_name||profile.email}</strong><span>{profile.role}</span></div>)}{!profiles.length&&<p className="admin-empty">No registered users yet.</p>}</article><article><h2>Recent customer activity</h2>{customerActivity.slice(0,6).map(item=><div className="admin-row" key={item.id}><strong>{item.action}</strong><span>{item.actor_email||item.details||'Customer'}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{!customerActivity.length&&<p className="admin-empty">No live customer activity yet.</p>}</article></section></>} {tab==='users'&&<section className="admin-customer-layout"><div className="admin-table"><h2>Registered users</h2>{profiles.map(profile=><button className={`admin-customer-row ${selectedCustomer?.id===profile.id?'active':''}`} key={profile.id} onClick={()=>setSelectedCustomer(profile)}><strong>{profile.full_name||profile.email?.split('@')[0]||'No name'}</strong><span>{profile.email}</span><b>{profile.role}</b></button>)}{!profiles.length&&<p className="admin-empty">No registered users yet.</p>}</div>{selectedCustomer?<article className="admin-customer-detail"><h2>Customer details</h2><label>Full name<input value={selectedCustomer.full_name||''} onChange={event=>setSelectedCustomer({...selectedCustomer,full_name:event.target.value})}/></label><label>Email address<input type="email" value={selectedCustomer.email||''} onChange={event=>setSelectedCustomer({...selectedCustomer,email:event.target.value})}/></label><label>Phone number<input value={selectedCustomer.phone||''} onChange={event=>setSelectedCustomer({...selectedCustomer,phone:event.target.value})}/></label><label>Account role<select value={selectedCustomer.role||'customer'} onChange={event=>setSelectedCustomer({...selectedCustomer,role:event.target.value})}><option value="customer">Customer</option><option value="admin">Administrator</option></select></label><button onClick={async()=>{if(!supabase)return;const {error}=await supabase.from('profiles').update({full_name:selectedCustomer.full_name,email:selectedCustomer.email,phone:selectedCustomer.phone||null,role:selectedCustomer.role}).eq('id',selectedCustomer.id);if(error)setMessage(error.message);else{setProfiles(previous=>previous.map(profile=>profile.id===selectedCustomer.id?selectedCustomer:profile));setMessage('Customer details updated')}}}>Save customer</button>{message&&<p className="admin-message">{message}</p>}<h3>Recent customer activity</h3>{customerActivity.filter(item=>item.user_id===selectedCustomer.id).slice(0,12).map(item=><div className="admin-row" key={item.id}><strong>{item.action}</strong><span>{item.details}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{!customerActivity.some(item=>item.user_id===selectedCustomer.id)&&<p className="admin-empty">No activity recorded for this customer.</p>}</article>:<article className="admin-customer-detail"><h2>Customer details</h2><p className="admin-empty">Select a customer to view and edit details.</p></article>}</section>} {tab==='orders'&&<AdminOrders orders={orders} setOrders={setOrders} setInventory={setInventory} setMessage={setMessage}/>} {tab==='inventory'&&<AdminCatalog products={inventory} onProductsChange={setInventory} message={message} setMessage={setMessage}/>} {tab==='marketing'&&<MarketingAdmin/>} {tab==='notes'&&<section className="admin-note-layout"><form onSubmit={addNote}><h2>Add private note</h2><label>Title<input value={title} onChange={event=>setTitle(event.target.value)} placeholder="Internal title"/></label><label>Message<textarea value={body} onChange={event=>setBody(event.target.value)} placeholder="Sensitive information"/></label>{message&&<p className="admin-message">{message}</p>}<button type="submit">Save securely</button></form><div className="admin-notes"><h2>Private notes</h2>{notes.map(note=><article key={note.id}><strong>{note.title}</strong><p>{note.body}</p><time>{note.created_at?new Date(note.created_at).toLocaleString():''}</time></article>)}{!notes.length&&<p className="admin-empty">No private notes yet.</p>}</div></section>} {tab==='activity'&&<section className="admin-table"><h2>Recent activity</h2><div className="admin-activity-list">{customerActivity.map(item=><div className="admin-table-row" key={item.id}><strong>{item.action}</strong><span>{item.actor_email||'Customer'}</span><time>{item.details||''} · {item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{activity.map(item=><div className="admin-table-row" key={`admin-${item.id}`}><strong>{item.action}</strong><span>{item.actor_email||'System'}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}</div>{!customerActivity.length&&!activity.length&&<p className="admin-empty">No recent activity recorded.</p>}</section>} {tab==='analytics'&&<Suspense fallback={<p className="admin-empty" role="status">Loading analytics…</p>}><LazyAnalytics orders={orders} period={adminPeriod} setPeriod={setAdminPeriod}/></Suspense>} {tab==='customers'&&<section className="admin-table"><h2>Registered customers ({registeredCustomers.length})</h2>{registeredCustomers.map(profile=><div className="admin-table-row" key={profile.id}><strong>{profile.full_name||profile.email?.split('@')[0]||'Customer'}</strong><span>{profile.email}</span><time>{profile.role||'customer'} · {profile.created_at?new Date(profile.created_at).toLocaleDateString():''}</time></div>)}{!registeredCustomers.length&&<p className="admin-empty">No registered customers.</p>}</section>} {tab==='settings'&&<section className="admin-settings"><h2>Security settings</h2><dl><div><dt>Administrator account</dt><dd>{user?.email||'Role-based access'}</dd></div><div><dt>Admin route</dt><dd>/admin</dd></div><div><dt>Authentication</dt><dd>Supabase password login</dd></div><div><dt>Data protection</dt><dd>Row Level Security required</dd></div></dl></section>}</section></main>}
 
-function MovableCartBag({ cartCount }: { cartCount: number }) {
+function MovableCartBag({ cartCount, onOpen }: { cartCount: number, onOpen: () => void }) {
   const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
     try {
       const saved = localStorage.getItem('pieceview_cart_bag_pos')
@@ -610,7 +883,7 @@ function MovableCartBag({ cartCount }: { cartCount: number }) {
       e.stopPropagation()
       return
     }
-    navigate('#/cart')
+    onOpen()
   }
 
   const style: React.CSSProperties = position
