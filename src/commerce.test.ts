@@ -6,6 +6,7 @@ import {
   getUnavailableCartItems,
   normalizeCartQuantity,
 } from './commerce'
+import { searchAccountActivity } from './accountSearch'
 
 function createMemoryStorage(): Storage {
   const values = new Map<string, string>()
@@ -20,6 +21,55 @@ function createMemoryStorage(): Storage {
 }
 
 describe('commerce helpers', () => {
+  it('searches account orders by nested item names and returns matching routes', () => {
+    const results = searchAccountActivity({
+      query: 'lace closure',
+      orders: [
+        { id: 'PV-1001', status: 'Completed', payment: 'Bank transfer', items: [{ name: 'Silk Bob' }] },
+        { id: 'PV-1002', status: 'Pending', payment: 'Card', items: [{ name: 'Lace closure', type: '5x5' }] },
+      ],
+      addresses: [],
+      cart: [],
+      wishlist: [],
+      products: [],
+      notifications: [],
+      user: null,
+    })
+
+    expect(results).toHaveLength(1)
+    expect(results[0]).toMatchObject({ kind: 'Order', title: 'PV-1002', route: '#/dashboard/orders' })
+  })
+
+  it('searches saved addresses and notifications case-insensitively', () => {
+    const results = searchAccountActivity({
+      query: 'lagos',
+      orders: [],
+      addresses: [{ id: 'address-1', label: 'Home', address: 'Ikeja, Lagos' }],
+      cart: [],
+      wishlist: [],
+      products: [],
+      notifications: [{ id: 'notice-1', title: 'Delivery update', message: 'Your Lagos order shipped' }],
+      user: null,
+    })
+
+    expect(results.map(result => result.kind)).toEqual(['Saved address', 'Notification'])
+  })
+
+  it('returns no matches for a blank or unrelated search', () => {
+    const data = {
+      orders: [{ id: 'PV-1001', items: [{ name: 'Silk Bob' }] }],
+      addresses: [],
+      cart: [],
+      wishlist: [],
+      products: [],
+      notifications: [],
+      user: null,
+    }
+
+    expect(searchAccountActivity({ ...data, query: '  ' })).toEqual([])
+    expect(searchAccountActivity({ ...data, query: 'unmatched item' })).toEqual([])
+  })
+
   it('detects missing and over-stock cart items', () => {
     const items = getUnavailableCartItems(
       [

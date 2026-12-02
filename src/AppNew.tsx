@@ -16,6 +16,8 @@ import './catalog-badges.css'
 import './BrandPalette.css'
 import './CustomerStoreHeader.css'
 import './AuthResponsive.css'
+import './AccountSearch.css'
+import { searchAccountActivity } from './accountSearch'
 import './StoreAnimations.css'
 import { supabase } from './lib/supabase'
 
@@ -348,10 +350,30 @@ function App(){
   if(!dashboard) return <><Landing openAuth={openAuth} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} catalogConfigured={Boolean(supabase)} retryCatalog={retryCatalog} signedIn={signedIn} currentUser={currentUser} authReady={authReady} cartCount={totalCartCount} wishlistCount={wishlist.length}/>{authOpen&&<AuthModal close={closeAuth} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />}</>
 
   const go=(name:string)=>navigate(`#/dashboard/${name}`)
+  const accountSearchResults=searchAccountActivity({
+    query,
+    orders,
+    addresses,
+    cart,
+    wishlist,
+    products:catalogProducts,
+    notifications,
+    user:currentUser,
+  })
+  const openAccountSearchResult=(result:ReturnType<typeof searchAccountActivity>[number])=>{
+    setQuery('')
+    if(result.id.startsWith('notification:')){
+      const notificationId=result.id.slice('notification:'.length)
+      const next=notifications.map(item=>item.id===notificationId?{...item,read:true}:item)
+      setNotifications(next)
+      localStorage.setItem('pieceview_notifications',JSON.stringify(next))
+    }
+    navigate(result.route)
+  }
 
   return <div className="app-shell">
     <aside id="customer-navigation" className={`sidebar ${menuOpen?'open':''}`}><button type="button" className="mobile-close" aria-label="Close customer navigation" onClick={()=>setMenuOpen(false)}><X size={20}/></button><button className="brand" onClick={()=>go('overview')}><BrandMark /><strong>PIECE VIEW</strong></button><nav><p>My Piece View</p><button className={route==='overview'?'active':''} onClick={()=>go('overview')}><LayoutDashboard/>Overview</button><button className={route==='orders'?'active':''} onClick={()=>go('orders')}><ShoppingBag/>My orders</button><button className={route==='tracking'?'active':''} onClick={()=>go('tracking')}><Package size={18}/>Track order</button><button className={route==='wishlist'?'active':''} onClick={()=>go('wishlist')}><Heart size={18}/>Wishlist</button><button className={route==='addresses'?'active':''} onClick={()=>go('addresses')}><MapPin size={18}/>Saved addresses</button><p>Account</p><button className={route==='account'?'active':''} onClick={()=>go('account')}><Settings/>My account</button><button className={route==='settings'?'active':''} onClick={()=>go('settings')}><Settings/>Preferences</button><button className={route==='support'?'active':''} onClick={()=>navigate('#/support')}><CircleHelp/>Support</button><button className={route==='returns'?'active':''} onClick={()=>navigate('#/returns')}><RotateCcw size={18}/>Returns</button>{isAdmin&&<button className={hash==='#/admin'?'active':''} onClick={()=>navigate('#/admin')}>Admin panel</button>}</nav><div className="sidebar-footer"><div className="profile-avatar">{signedIn&&currentUser?(currentUser.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2).toUpperCase()):'?'}</div><div><strong>{signedIn&&currentUser?currentUser.name:'Guest user'}</strong><span>{signedIn&&currentUser?currentUser.email:'Not signed in'}</span></div><button onClick={async()=>{if(signedIn&&supabase){await supabase.auth.signOut();setNotice('Signed out')}else setAuthOpen(true)}}>{signedIn?<LogOut/>:<ChevronRight/>}</button></div></aside>{menuOpen&&<button type="button" className="menu-backdrop" aria-label="Close customer navigation" onClick={()=>setMenuOpen(false)}/>}<main className="dashboard-main"><header className="topbar"><button type="button" className="menu-button" aria-label="Open customer navigation" aria-expanded={menuOpen} aria-controls="customer-navigation" onClick={()=>setMenuOpen(true)}><Menu/></button><label className="search"><Search/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search account activity..."/></label><div className="top-actions"><div className="notification-wrap"><button className="icon-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(open=>!open)}><Bell/>{notifications.some(item=>!item.read)&&<span className="notification-dot"/>}</button>{notificationsOpen&&<section className="notification-panel" role="dialog" aria-label="Customer notifications"><header><h2>Notifications</h2><button onClick={()=>{const read=notifications.map(item=>({...item,read:true}));setNotifications(read);localStorage.setItem('pieceview_notifications',JSON.stringify(read));setNotificationsOpen(false)}}>Mark all read</button></header><div>{notifications.length?notifications.map(item=><button className={`notification-row ${item.read?'read':''}`} key={item.id} onClick={()=>{const read=notifications.map(row=>row.id===item.id?{...row,read:true}:row);setNotifications(read);localStorage.setItem('pieceview_notifications',JSON.stringify(read));if(item.route)navigate(item.route);setNotificationsOpen(false)}}><span className="notification-symbol">{item.type==='order'?'₦':item.type==='address'?'⌖':item.type==='verification'?'✓':'•'}</span><div><strong>{item.title}</strong><p>{item.message}</p><time>{item.time}</time></div></button>):<p className="notification-empty">No new activity yet.</p>}</div></section>}</div><button className="landing-return" onClick={()=>navigate('#/')} >Storefront</button><button className="signin-button" onClick={()=>signedIn?setNotice('Account menu opened'):setAuthOpen(true)}>{signedIn?'My account':'Sign in'}</button></div></header>
-      <div className="dashboard-content"><div className="page-heading"><div><p className="eyebrow">PIECE VIEW / {routeTitle[route]?.toUpperCase()}</p><h1>{routeTitle[route]}</h1></div></div>
+      <div className="dashboard-content">{query.trim()?<AccountSearchResults query={query} results={accountSearchResults} onOpen={openAccountSearchResult}/>:<><div className="page-heading"><div><p className="eyebrow">PIECE VIEW / {routeTitle[route]?.toUpperCase()}</p><h1>{routeTitle[route]}</h1></div></div>
         {route==='overview'&&<CustomerOverview user={currentUser} cartCount={cart.length} wishlistCount={wishlist.length} orderCount={orders.length} go={go}/>}
         {route==='orders'&&<MyOrders items={orders}/>}
         {route==='tracking'&&<TrackingPage orders={orders}/>}
@@ -361,7 +383,16 @@ function App(){
         {route==='help'&&<HelpPage setNotice={setNotice}/>} 
         {route==='returns'&&<PolicyPage kind='returns'/>}
         {route==='shipping'&&<PolicyPage kind='shipping'/>}
-      </div></main>{authOpen&&<AuthModal close={()=>setAuthOpen(false)} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />} {notice&&<div className="toast" role="status">✓ {notice}<button onClick={()=>setNotice('')}><X/></button></div>}</div>
+      </>}</div></main>{authOpen&&<AuthModal close={()=>setAuthOpen(false)} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />} {notice&&<div className="toast" role="status">✓ {notice}<button onClick={()=>setNotice('')}><X/></button></div>}</div>
+}
+
+function AccountSearchResults({query,results,onOpen}:{query:string,results:ReturnType<typeof searchAccountActivity>,onOpen:(result:ReturnType<typeof searchAccountActivity>[number])=>void}){
+  return <section className="account-search-results" aria-labelledby="account-search-title">
+    <p className="eyebrow">ACCOUNT SEARCH</p>
+    <h2 id="account-search-title">Results for “{query.trim()}”</h2>
+    <p className="account-search-count" role="status">{results.length} {results.length===1?'match':'matches'}</p>
+    {results.length?<div className="account-search-list">{results.map(result=><button type="button" className="account-search-result" key={result.id} onClick={()=>onOpen(result)}><span>{result.kind}</span><strong>{result.title}</strong><small>{result.detail}</small><ChevronRight size={17}/></button>)}</div>:<p className="account-search-empty">No matching orders, saved pieces, addresses, or account updates.</p>}
+  </section>
 }
 
 function CustomerCartRoute({cart,setCart,setNotice,catalogProducts,catalogLoading,signedIn,currentUser,authReady,wishlistCount,openAuth}:{cart:any[],setCart:(items:any[])=>void,setNotice:(message:string)=>void,catalogProducts:CatalogProduct[],catalogLoading:boolean,signedIn:boolean,currentUser:{name:string,email:string}|null,authReady:boolean,wishlistCount:number,openAuth:(mode:'login'|'signup')=>void}){
