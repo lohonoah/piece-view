@@ -1,0 +1,330 @@
+.hair-guide {
+  padding: 62px 24px 70px;
+  background: #eeece4;
+}
+
+.hair-guide-inner,
+.hair-care-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.hair-guide-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 32px;
+  margin-bottom: 24px;
+}
+
+.hair-guide-heading h2,
+.hair-care-heading h2 {
+  margin: 7px 0 0;
+  color: #292d25;
+  font-family: Georgia, serif;
+  font-size: clamp(30px, 3.4vw, 42px);
+  font-weight: 500;
+  letter-spacing: -.7px;
+}
+
+.hair-guide-heading>p,
+.hair-care-heading>p:last-child {
+  max-width: 470px;
+  margin: 0 0 3px;
+  color: #74796f;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.hair-texture-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.hair-texture-card {
+  overflow: hidden;
+  border: 1px solid rgba(67, 65, 53, .09);
+  border-radius: 10px;
+  background: #faf9f5;
+  box-shadow: 0 7px 22px rgba(49, 47, 39, .05);
+}
+
+.hair-texture-image {
+  position: relative;
+  height: clamp(235px, 27vw, 345px);
+  overflow: hidden;
+  background: #d9d4ca;
+}
+
+.hair-texture-image::after {
+  position: absolute;
+  inset: 45% 0 0;
+  background: linear-gradient(transparent, rgba(27, 29, 25, .48));
+  content: '';
+}
+
+.hair-texture-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 38%;
+  transition: transform .35s ease;
+}
+
+.hair-texture-card:hover .hair-texture-image img {
+  transform: scale(1.035);
+}
+
+.hair-texture-image>span {
+  position: absolute;
+  z-index: 1;
+  bottom: 13px;
+  left: 14px;
+  color: #fff;
+  font-family: Georgia, serif;
+  font-size: 19px;
+}
+
+.hair-texture-copy {
+  padding: 15px 15px 16px;
+}
+
+.hair-texture-copy h3,
+.hair-care-item h3 {
+  margin: 0;
+  color: #30342b;
+  font-family: Georgia, serif;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.hair-texture-copy p,
+.hair-care-item p {
+  margin: 7px 0 10px;
+  color: #74796f;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.hair-guide-note {
+  margin: 15px 0 0;
+  color: #85897f;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.hair-care {
+  padding: 70px 24px 74px;
+  background: #f8f7f2;
+}
+
+.hair-care-heading {
+  max-width: 660px;
+  margin: 0 auto 30px;
+  text-align: center;
+}
+
+.hair-care-heading>p:last-child {
+  max-width: 610px;
+  margin: 12px auto 0;
+}
+
+.hair-care-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, .8fr) minmax(0, 1.2fr);
+  align-items: stretch;
+  gap: 22px;
+}
+
+.hair-care-photo {
+  position: relative;
+  min-height: 420px;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #d5c9bb;
+}
+
+.hair-care-photo::after {
+  position: absolute;
+  inset: 55% 0 0;
+  background: linear-gradient(transparent, rgba(30, 30, 26, .65));
+  content: '';
+  pointer-events: none;
+}
+
+.hair-care-photo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: cover;
+  object-position: center 61%;
+}
+
+.hair-care-photo figcaption {
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: 17px;
+  left: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hair-care-photo figcaption span {
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.hair-care-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hair-care-item {
+  display: grid;
+  grid-template-columns: 35px minmax(0, 1fr);
+  align-content: start;
+  gap: 11px;
+  padding: 17px 15px;
+  border: 1px solid #e8e5dc;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.hair-care-number {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: #f1e7de;
+  color: #9b604c;
+  font-family: Georgia, serif;
+  font-size: 12px;
+}
+
+.hair-care-label {
+  display: block;
+  margin: 1px 0 5px;
+  color: #9c624e;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+
+.hair-care-item h3 {
+  font-size: 16px;
+}
+
+.hair-care-item p {
+  margin-bottom: 0;
+  font-size: 10px;
+}
+
+.hair-care-source {
+  margin: 17px 0 0;
+  color: #85897f;
+  font-size: 10px;
+  line-height: 1.7;
+  text-align: right;
+}
+
+.hair-care-source a {
+  color: #885640;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .hair-texture-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hair-texture-image {
+    height: clamp(260px, 42vw, 370px);
+  }
+}
+
+@media (max-width: 720px) {
+  .hair-guide {
+    margin: 0 12px;
+    padding: 42px 12px 46px;
+    border-radius: 12px;
+  }
+
+  .hair-guide-heading {
+    display: block;
+    margin-bottom: 18px;
+  }
+
+  .hair-guide-heading>p {
+    margin-top: 10px;
+  }
+
+  .hair-texture-grid {
+    gap: 10px;
+  }
+
+  .hair-texture-image {
+    height: clamp(190px, 58vw, 290px);
+  }
+
+  .hair-texture-copy {
+    padding: 12px 11px 13px;
+  }
+
+  .hair-texture-copy h3 {
+    font-size: 15px;
+  }
+
+  .hair-texture-copy p {
+    font-size: 10px;
+  }
+
+  .hair-care {
+    padding: 48px 14px 52px;
+  }
+
+  .hair-care-layout {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .hair-care-photo {
+    min-height: 300px;
+  }
+
+  .hair-care-source {
+    text-align: left;
+  }
+}
+
+@media (max-width: 430px) {
+  .hair-texture-image {
+    height: 205px;
+  }
+
+  .hair-texture-image>span {
+    left: 9px;
+    bottom: 10px;
+    font-size: 15px;
+  }
+
+  .hair-care-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hair-texture-image img {
+    transition: none;
+  }
+}

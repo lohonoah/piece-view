@@ -27,29 +27,23 @@
 .payment-return-page button{height:42px;border:0;border-radius:7px;background:var(--ink);color:#fff;padding:0 15px}
 .payment-return-page .payment-retry{background:#f0eee8;color:var(--ink)}
 
-/* Promo Code Box */
-.summary-discount-row{display:flex;justify-content:space-between;align-items:center;color:#2e793f!important;background:#edf7ef;padding:6px 10px;border-radius:6px;margin:4px 0}
-.discount-tag-val{display:flex;align-items:center;gap:6px}
-.discount-amount{color:#2e793f!important;font-weight:700}
-.remove-promo-btn{background:none!important;border:none!important;color:#677063!important;font-size:16px!important;padding:0 4px!important;height:auto!important;cursor:pointer;line-height:1}
-.remove-promo-btn:hover{color:#b9422e!important}
 .summary-total-row{font-size:16px;border-top:1px solid #e7e5dc;padding-top:10px;margin-top:6px}
 
-.checkout-promo-box{margin-top:20px;padding-top:16px;border-top:1px dashed #dedcd4}
-.checkout-promo-box label{display:block;font-size:11px;font-weight:700;letter-spacing:0.4px;text-transform:uppercase;color:#5a6154;margin-bottom:8px}
-.promo-input-row{display:flex;gap:8px}
-.promo-input-row input{flex:1;height:38px;border:1px solid #dedcd4;border-radius:6px;padding:0 10px;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;background:#fff}
-.promo-input-row button{height:38px!important;padding:0 14px!important;font-size:11px!important;font-weight:700!important;background:#20231f!important;color:#fff!important;border-radius:6px!important;border:0!important;cursor:pointer}
-.promo-input-row button:hover{background:#383d36!important}
-.promo-message{margin:8px 0 0;font-size:11px;font-weight:600}
-.promo-message.success{color:#2e793f}
-.promo-message.error{color:#b9422e}
-.active-promos-hint{margin-top:8px;font-size:10px;color:#858c7f;line-height:1.4}
-.active-promos-hint strong{color:#495044}
+.checkout-signin-page{display:block;max-width:720px}
+.checkout-signin-card{padding:clamp(24px,5vw,42px);background:#fff;border:1px solid #e7e8e0;border-radius:12px;box-shadow:0 4px 16px rgba(36,40,32,.035)}
+.checkout-signin-card h1{margin-bottom:12px}
+.checkout-signin-card>p:not(.landing-eyebrow){max-width:500px;color:#73796d;font-size:13px;line-height:1.7}
+.checkout-signin-card>div{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.checkout-signin-card button{min-height:44px;padding:0 18px;border:0;border-radius:7px;background:#293027;color:#fff;font-size:12px;font-weight:700}
+.checkout-signin-card .checkout-signup-button,.checkout-signin-card .checkout-return-button{background:#fff;color:#293027;border:1px solid #dfe1d9}
+.checkout-signin-card .checkout-return-button{margin-top:12px}
+.checkout-account-note{padding:12px 14px;border:1px solid #e3e5dc;border-radius:8px;background:#f8f9f5;color:#596052;font-size:12px;line-height:1.6}
 
 @media(max-width:720px){
   .bank-transfer-box{margin-left:0;padding:12px}
   .bank-row{flex-direction:column;align-items:flex-start;gap:3px}
   .acct-number-copy{width:100%;justify-content:space-between}
   .payment-return-page{margin:28px 12px;padding:28px 20px}
+  .checkout-signin-card>div{display:grid}
+  .checkout-signin-card button{width:100%}
 }

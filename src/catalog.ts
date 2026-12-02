@@ -7,6 +7,8 @@ export const PRODUCT_CATEGORIES = [
   'Synthetic wigs',
   'Haircare and maintenance products',
   'Selected hair textures and lengths',
+  'Wig installation and styling products',
+  'Hair accessories',
 ] as const
 
 export type CatalogProduct = {
@@ -14,6 +16,7 @@ export type CatalogProduct = {
   name: string
   category?: string
   type: string
+  description?: string
   texture?: string
   length?: string
   price: number
@@ -30,6 +33,7 @@ type CatalogRow = {
   name?: string | null
   category?: string | null
   product_type?: string | null
+  description?: string | null
   texture?: string | null
   product_length?: string | null
   price?: number | string | null
@@ -47,6 +51,7 @@ export function mapCatalogProduct(row: CatalogRow): CatalogProduct {
     name: row.name || '',
     category: row.category || 'Ready-made human-hair wigs',
     type: row.product_type || '',
+    description: row.description || '',
     texture: row.texture || '',
     length: row.product_length || '',
     price: Number(row.price || 0),

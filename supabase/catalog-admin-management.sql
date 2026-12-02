@@ -1,4 +1,5 @@
 alter table public.catalog_products
+  add column if not exists description text not null default '',
   add column if not exists category text not null default 'Ready-made human-hair wigs',
   add column if not exists texture text,
   add column if not exists product_length text,

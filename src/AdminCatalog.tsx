@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
 import { mapCatalogProduct, PRODUCT_CATEGORIES, type CatalogProduct } from './catalog'
+import { CATALOG_PRODUCT_TEMPLATES } from './catalogDrafts'
 import { supabase } from './lib/supabase'
 import './AdminCatalog.css'
+
+const catalogTemplateProducts = CATALOG_PRODUCT_TEMPLATES.flatMap(group => group.products)
 
 type ProductDraft = {
   id: number | null
   name: string
   category: string
   type: string
+  description: string
   texture: string
   length: string
   price: string
@@ -32,6 +36,7 @@ function emptyDraft(): ProductDraft {
     name: '',
     category: PRODUCT_CATEGORIES[1],
     type: '',
+    description: '',
     texture: '',
     length: '',
     price: '',
@@ -50,6 +55,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
   const [imageFile, setImageFile] = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState('')
   const [saving, setSaving] = useState(false)
+  const [templateChoice, setTemplateChoice] = useState('')
 
   useEffect(() => () => {
     if (imagePreview) URL.revokeObjectURL(imagePreview)
@@ -79,6 +85,64 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
     setImageFile(file)
     setImagePreview(URL.createObjectURL(file))
     setMessage('')
+  }
+
+  const loadTemplate = (value: string) => {
+    setTemplateChoice(value)
+    if (!value) return
+    const [groupIndex, productIndex] = value.split(':').map(Number)
+    const template = CATALOG_PRODUCT_TEMPLATES[groupIndex]?.products[productIndex]
+    if (!template) return setMessage('That product template could not be loaded.')
+
+    setDraft({
+      ...emptyDraft(),
+      name: template.name,
+      category: template.category,
+      type: template.type,
+      description: template.description,
+      texture: template.texture,
+      image: template.image,
+      active: false,
+    })
+    setImageFile(null)
+    setImagePreview('')
+    setMessage('Template loaded. Add the actual price and stock, then activate it when ready.')
+  }
+
+  const createAllDraftProducts = async () => {
+    if (!supabase) return setMessage('Catalog service is unavailable.')
+    if (!window.confirm(`Create ${catalogTemplateProducts.length} individual hidden product drafts with zero price and stock? They will stay hidden until you enter actual values.`)) return
+
+    setSaving(true)
+    setMessage('')
+    const { error } = await supabase.from('catalog_products').upsert(
+      catalogTemplateProducts.map(product => ({
+        name: product.name,
+        category: product.category,
+        product_type: product.type,
+        description: product.description,
+        texture: product.texture || null,
+        product_length: null,
+        price: 0,
+        old_price: null,
+        image: product.image,
+        image_path: null,
+        tag: null,
+        stock_quantity: 0,
+        active: false,
+      })),
+      { onConflict: 'name', ignoreDuplicates: true },
+    )
+    if (error) {
+      setSaving(false)
+      return setMessage(error.code === '42703' && error.message.includes('description')
+        ? 'Apply the catalog description database migration before creating these drafts.'
+        : error.message)
+    }
+
+    const refreshError = await refreshProducts()
+    setMessage(refreshError || 'Individual drafts are ready. Enter real prices and stock, then activate each listing when confirmed.')
+    setSaving(false)
   }
 
   const saveProduct = async (event: React.FormEvent) => {
@@ -122,6 +186,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
       name: draft.name.trim(),
       category: draft.category,
       product_type: draft.type.trim() || null,
+      description: draft.description.trim(),
       texture: draft.texture.trim() || null,
       product_length: draft.length.trim() || null,
       price: Number(draft.price),
@@ -161,6 +226,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
     setMessage(resultMessage)
 
     setDraft(emptyDraft())
+    setTemplateChoice('')
     setImageFile(null)
     setImagePreview('')
     setSaving(false)
@@ -172,6 +238,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
       name: product.name,
       category: product.category || PRODUCT_CATEGORIES[1],
       type: product.type,
+      description: product.description || '',
       texture: product.texture || '',
       length: product.length || '',
       price: String(product.price),
@@ -184,6 +251,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
     })
     setImageFile(null)
     setImagePreview('')
+    setTemplateChoice('')
     setMessage('')
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -198,7 +266,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
     if (error) return setMessage(error.message)
     const refreshError = await refreshProducts()
     setMessage(refreshError || `"${product.name}" was deleted.`)
-    if (draft.id === product.id) { setDraft(emptyDraft()); setImageFile(null); setImagePreview('') }
+    if (draft.id === product.id) { setDraft(emptyDraft()); setTemplateChoice(''); setImageFile(null); setImagePreview('') }
   }
 
   const duplicateProduct = (product: CatalogProduct) => {
@@ -207,6 +275,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
       name: `${product.name} (copy)`,
       category: product.category || PRODUCT_CATEGORIES[1],
       type: product.type,
+      description: product.description || '',
       texture: product.texture || '',
       length: product.length || '',
       price: String(product.price),
@@ -219,6 +288,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
     })
     setImageFile(null)
     setImagePreview('')
+    setTemplateChoice('')
     setMessage('Duplicated — edit the name and save to add.')
     formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -237,9 +307,12 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
   return <section className="admin-catalog">
     <form ref={formRef} className="admin-catalog-form" onSubmit={saveProduct}>
       <h2>{draft.id ? 'Edit product' : 'Add a shop product'}</h2>
+      <label>Start with a product template<select value={templateChoice} onChange={event => loadTemplate(event.target.value)}><option value="">Choose a product template</option>{CATALOG_PRODUCT_TEMPLATES.map((group, groupIndex) => <optgroup label={group.name} key={group.name}>{group.products.map((product, productIndex) => <option value={`${groupIndex}:${productIndex}`} key={product.name}>{product.name}</option>)}</optgroup>)}</select></label>
+      <div className="admin-catalog-actions"><button type="button" className="secondary" onClick={createAllDraftProducts} disabled={saving}>Create all {catalogTemplateProducts.length} as hidden drafts</button></div>
       <label>Product name<input value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} required /></label>
       <label>Category<select value={draft.category} onChange={event => setDraft({ ...draft, category: event.target.value })}>{PRODUCT_CATEGORIES.map(category => <option key={category}>{category}</option>)}</select></label>
-      <label>Description<input value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value })} placeholder="e.g. 13×4 lace frontal" /></label>
+      <label>Product type<input value={draft.type} onChange={event => setDraft({ ...draft, type: event.target.value })} placeholder="e.g. 13×4 lace frontal" /></label>
+      <label>Description<textarea value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} placeholder="Describe the product, its features, and care or sizing details." rows={4} /></label>
       <div className="admin-catalog-fields">
         <label>Texture<input value={draft.texture} onChange={event => setDraft({ ...draft, texture: event.target.value })} placeholder="e.g. Body wave" /></label>
         <label>Length<input value={draft.length} onChange={event => setDraft({ ...draft, length: event.target.value })} placeholder="e.g. 18 inch" /></label>
@@ -258,7 +331,7 @@ export function AdminCatalog({ products, onProductsChange, message, setMessage }
       {message && <p className="admin-message" role="status">{message}</p>}
       <div className="admin-catalog-actions">
         <button type="submit" disabled={saving}>{saving ? 'Saving…' : draft.id ? 'Save product' : 'Add product'}</button>
-        {draft.id && <button type="button" className="secondary" onClick={() => { setDraft(emptyDraft()); setImageFile(null); setImagePreview(''); setMessage('') }}>Cancel edit</button>}
+        {draft.id && <button type="button" className="secondary" onClick={() => { setDraft(emptyDraft()); setTemplateChoice(''); setImageFile(null); setImagePreview(''); setMessage('') }}>Cancel edit</button>}
       </div>
     </form>
 

@@ -6,6 +6,7 @@ import { AdminOrders } from './AdminOrders'
 import { CheckoutPage, PaymentReturnPage } from './CheckoutPage'
 import { MarketingAdmin } from './MarketingAdmin'
 import { TrackingPage } from './TrackingPage'
+import { HairGuide } from './HairGuide'
 import { mapCatalogProduct, PRODUCT_CATEGORIES, type CatalogProduct } from './catalog'
 import { getStoreSettings } from './settings'
 import './AppNew.css'
@@ -21,19 +22,22 @@ const LazyAnalytics = lazy(() => import('./Analytics').then(module => ({ default
 
 const routeTitle: Record<string,string> = { overview:'Overview', orders:'My orders', tracking:'Track order', wishlist:'Wishlist', addresses:'Saved addresses', account:'Account', transactions:'Transactions', collection:'Collection', settings:'Account settings', help:'Help center', returns:'Returns & refunds', shipping:'Shipping & delivery', support:'Customer support' }
 const COPYRIGHT_YEAR = new Date().getFullYear()
+const CHECKOUT_RETURN_KEY = 'pieceview_checkout_return'
 
 function navigate(hash:string){ window.location.hash = hash }
 function navigateToAbout(){const target=document.getElementById('story');if(target){target.scrollIntoView({behavior:'smooth'});return}navigate('#/' );window.setTimeout(()=>document.getElementById('story')?.scrollIntoView({behavior:'smooth'}),120)}
+function navigateToHairGuide(){const target=document.getElementById('hair-guide');if(target){target.scrollIntoView({behavior:'smooth'});return}navigate('#/' );window.setTimeout(()=>document.getElementById('hair-guide')?.scrollIntoView({behavior:'smooth'}),120)}
 
-function Landing({openAuth,catalogProducts,catalogLoading,catalogError,signedIn,currentUser,authReady,cartCount,wishlistCount}:{openAuth:(mode:'login'|'signup')=>void,catalogProducts:CatalogProduct[],catalogLoading:boolean,catalogError:string,signedIn:boolean,currentUser:{name:string,email:string}|null,authReady:boolean,cartCount:number,wishlistCount:number}){
+function Landing({openAuth,catalogProducts,catalogLoading,catalogError,catalogConfigured,retryCatalog,signedIn,currentUser,authReady,cartCount,wishlistCount}:{openAuth:(mode:'login'|'signup')=>void,catalogProducts:CatalogProduct[],catalogLoading:boolean,catalogError:string,catalogConfigured:boolean,retryCatalog:()=>void,signedIn:boolean,currentUser:{name:string,email:string}|null,authReady:boolean,cartCount:number,wishlistCount:number}){
   const activeProducts=catalogProducts.filter(product=>product.active!==false)
   return <div className="landing">
     <CustomerStoreHeader signedIn={signedIn} currentUser={currentUser} authReady={authReady} openAuth={openAuth} cartCount={cartCount} wishlistCount={wishlistCount}/>
     <main>
       <section className="hero"><div className="hero-copy"><p className="landing-eyebrow">THE NEW HAIR STANDARD</p><h1>Beautifully made.<br/><em>Unmistakably yours.</em></h1><p>Premium wigs and extensions designed for effortless wear, natural finishes, and confidence that lasts.</p><div className="hero-actions"><button className="hero-primary" onClick={()=>navigate('#/shop')}>Explore collection <ArrowRight size={17}/></button><button className="hero-secondary" onClick={()=>navigate('#/dashboard/overview')}>My account</button></div></div><div className="hero-image"><img src="/hair/hd-lace.jpg" alt="Premium Piece View lace wig" onError={(e)=>{const t=e.currentTarget;t.style.display='none';const p=t.closest('.hero-image') as HTMLElement|null;if(p)p.style.background='linear-gradient(135deg,#e8e5dc 0%,#d4c8b8 100%)'}}/><div className="hero-card"><span>Limited edition</span><strong>Silk Press Bob</strong><p>From {String.fromCharCode(8358)}48,500</p></div></div></section>
       <section className="trust-strip"><div><strong>100%</strong><span>Premium human hair</span></div><div><strong>4.9/5</strong><span>Customer rating</span></div><div><strong>48 hr</strong><span>Lagos dispatch</span></div><div><strong>7 day</strong><span>Easy returns</span></div></section>
-      <section className="landing-collection" id="collection"><div className="section-heading"><div><p className="landing-eyebrow">SHOP THE EDIT</p><h2>Made to be noticed</h2></div><button onClick={()=>navigate('#/shop')}>View all pieces <ArrowRight size={16}/></button></div>{catalogLoading?<p className="catalog-empty">Loading products...</p>:catalogError?<p className="catalog-empty" role="alert">Unable to load products: {catalogError}</p>:activeProducts.length?<div className="landing-grid">{activeProducts.map(product=><article className="landing-product" key={product.id||product.name}><div><img src={product.image} alt={product.name}/><span>{product.tag||product.category}</span></div><h3><button className="product-title-link" onClick={()=>navigate('#/shop/product/'+(product.id??encodeURIComponent(product.name)))}>{product.name}</button></h3><p>{[product.type,product.texture,product.length].filter(Boolean).join(' | ')}</p><CatalogPrice product={product}/><CatalogStock product={product}/></article>)}</div>:<p className="catalog-empty">No products are available yet.</p>}</section>
-      <section className="story" id="story"><div><p className="landing-eyebrow">OUR PROMISE</p><h2>Luxury that feels like you.</h2></div><p>Every Piece View style is selected for movement, texture, and a seamless finish?so it can become part of your rhythm, not the center of it.</p></section>
+      <section className="landing-collection" id="collection"><div className="section-heading"><div><p className="landing-eyebrow">SHOP THE EDIT</p><h2>Made to be noticed</h2></div><button onClick={()=>navigate('#/shop')}>View all pieces <ArrowRight size={16}/></button></div>{catalogLoading?<p className="catalog-empty" role="status">Loading products...</p>:catalogError?<div className="catalog-empty" role="alert"><p>{catalogConfigured?"Products couldn't load just now.":"The product catalog isn't configured yet."}</p>{catalogConfigured&&<button type="button" onClick={retryCatalog} disabled={catalogLoading}>Try again</button>}</div>:activeProducts.length?<div className="landing-grid">{activeProducts.map(product=><article className="landing-product" key={product.id||product.name}><div><img src={product.image} alt={product.name}/><span>{product.tag||product.category}</span></div><h3><button className="product-title-link" onClick={()=>navigate('#/shop/product/'+(product.id??encodeURIComponent(product.name)))}>{product.name}</button></h3><p>{[product.type,product.texture,product.length].filter(Boolean).join(' | ')}</p><CatalogPrice product={product}/><CatalogStock product={product}/></article>)}</div>:<p className="catalog-empty">No products are available yet.</p>}</section>
+      <HairGuide />
+      <section className="story" id="story"><div><p className="landing-eyebrow">OUR PROMISE</p><h2>Luxury that feels like you.</h2></div><p>Every Piece View style is selected for movement, texture, and a seamless finish, so it can become part of your rhythm, not the center of it.</p></section>
     </main>
     <LandingFooter />
   </div>
@@ -48,7 +52,7 @@ function LandingFooter(){
   return <footer className="landing-footer">
     <div className="footer-main">
       <section className="footer-brand"><button type="button" className="footer-logo" onClick={()=>navigate('#/')}><BrandMark/><strong>PIECE VIEW</strong></button><p>Premium wigs and extensions made for effortless beauty, natural finishes, and confidence that lasts.</p><div className="footer-socials"><a className="instagram" href="https://www.instagram.com/pieceview" target="_blank" rel="noreferrer" aria-label="Instagram" title="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="instagram-gradient" x1="3" y1="21" x2="21" y2="3" gradientUnits="userSpaceOnUse"><stop stopColor="#FFD776"/><stop offset=".48" stopColor="#F04770"/><stop offset="1" stopColor="#A44BCE"/></linearGradient></defs><rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="url(#instagram-gradient)" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="url(#instagram-gradient)" strokeWidth="2"/><circle cx="17.7" cy="6.7" r="1.2" fill="#F04770"/></svg></a><a className="tiktok" href="https://www.tiktok.com/@pieceview" target="_blank" rel="noreferrer" aria-label="TikTok" title="TikTok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 3.5v10.2a3.5 3.5 0 1 1-2.6-3.4v2.8a.9.9 0 1 0-.9.9V3.5h3.5c.2 2.2 1.7 3.8 4.1 4.1v3.1a8 8 0 0 1-4.1-1.6" fill="none" stroke="#25F4EE" strokeWidth="2.4" strokeLinejoin="round" transform="translate(-1 0.7)"/><path d="M14.5 3.5v10.2a3.5 3.5 0 1 1-2.6-3.4v2.8a.9.9 0 1 0-.9.9V3.5h3.5c.2 2.2 1.7 3.8 4.1 4.1v3.1a8 8 0 0 1-4.1-1.6" fill="none" stroke="#FE2C55" strokeWidth="2.4" strokeLinejoin="round" transform="translate(0.7 -0.3)"/><path d="M14.5 3.5v10.2a3.5 3.5 0 1 1-2.6-3.4v2.8a.9.9 0 1 0-.9.9V3.5h3.5c.2 2.2 1.7 3.8 4.1 4.1v3.1a8 8 0 0 1-4.1-1.6" fill="none" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round"/></svg></a><a className="facebook" href="https://www.facebook.com/pieceview" target="_blank" rel="noreferrer" aria-label="Facebook" title="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1877F2"/><path d="M13.5 20v-7h2.4l.4-2.8h-2.8V8.4c0-.8.3-1.4 1.4-1.4h1.5V4.5c-.7-.1-1.4-.2-2.2-.2-2.2 0-3.7 1.3-3.7 3.8v2.1H8v2.8h2.5v7z" fill="#fff"/></svg></a><a className="youtube" href="https://www.youtube.com/@pieceview" target="_blank" rel="noreferrer" aria-label="YouTube" title="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.2" y="5" width="19.6" height="14" rx="4" fill="#FF0033"/><path d="m10 9 5.5 3-5.5 3z" fill="#fff"/></svg></a></div></section>
-      <nav className="footer-links"><div><h2>Company</h2><button onClick={navigateToAbout}>About</button></div><div><h2>Shop</h2><button onClick={()=>navigate('#/shop')}>All pieces</button><button onClick={()=>navigate('#/shop')}>Wigs</button><button onClick={()=>navigate('#/shop')}>Lace frontals</button><button onClick={()=>navigate('#/shop')}>Extensions</button></div><div><h2>Help</h2><button onClick={()=>navigate('#/support')}>Customer support</button><button onClick={()=>navigate('#/shipping')}>Shipping & delivery</button><button onClick={()=>navigate('#/returns')}>Returns & refunds</button><button onClick={()=>navigate('#/dashboard/tracking')}>Track an order</button></div><div><h2>Account</h2><button onClick={()=>navigate('#/dashboard/account')}>My account</button><button onClick={()=>navigate('#/dashboard/orders')}>My orders</button><button onClick={()=>navigate('#/dashboard/wishlist')}>Wishlist</button><button onClick={()=>navigate('#/dashboard/addresses')}>Saved addresses</button></div></nav>
+      <nav className="footer-links"><div><h2>Company</h2><button onClick={navigateToAbout}>About</button></div><div><h2>Shop</h2><button onClick={()=>navigate('#/shop')}>All pieces</button><button onClick={()=>navigate('#/shop')}>Wigs</button><button onClick={()=>navigate('#/shop')}>Lace frontals</button><button onClick={()=>navigate('#/shop')}>Extensions</button><button onClick={navigateToHairGuide}>Hair textures & care</button></div><div><h2>Help</h2><button onClick={()=>navigate('#/support')}>Customer support</button><button onClick={()=>navigate('#/shipping')}>Shipping & delivery</button><button onClick={()=>navigate('#/returns')}>Returns & refunds</button><button onClick={()=>navigate('#/dashboard/tracking')}>Track an order</button></div><div><h2>Account</h2><button onClick={()=>navigate('#/dashboard/account')}>My account</button><button onClick={()=>navigate('#/dashboard/orders')}>My orders</button><button onClick={()=>navigate('#/dashboard/wishlist')}>Wishlist</button><button onClick={()=>navigate('#/dashboard/addresses')}>Saved addresses</button></div></nav>
       <section className="footer-newsletter"><p>THE PIECE VIEW LETTER</p><h2>Be first to know.</h2><span>New arrivals, private edits, and studio news.</span>{subscribed?<p className="newsletter-success" role="status">✓ You’re on the list. Email updates are coming soon.</p>:<><form onSubmit={subscribe}><input type="email" value={newsletterEmail} onChange={event=>setNewsletterEmail(event.target.value)} placeholder="Email address" aria-label="Email address" required/><button type="submit" aria-label="Subscribe" disabled={newsletterSubmitting}><ArrowRight/></button></form><small className="newsletter-consent">Subscribe to receive occasional Piece View updates. Your email is only used for these updates.</small>{newsletterError&&<p className="newsletter-error" role="alert">{newsletterError}</p>}</>}</section>
     </div>
     <div className="footer-bottom"><p>© {COPYRIGHT_YEAR} Piece View. All rights reserved.</p><div><button onClick={()=>navigate('#/privacy')}>Privacy policy</button><button onClick={()=>navigate('#/returns')}>Returns policy</button><button onClick={()=>navigate('#/shipping')}>Shipping policy</button></div><span>Nigeria · NGN ₦</span></div>
@@ -95,11 +99,13 @@ function App(){
   const [backendReady,setBackendReady]=useState(false)
   const [notificationsOpen,setNotificationsOpen]=useState(false)
   const [notifications,setNotifications]=useState<any[]>(()=>{try{return JSON.parse(localStorage.getItem('pieceview_notifications')||'[]')}catch{return []}})
-  const [miniCartOpen,setMiniCartOpen]=useState(false)
   const [authStatus,setAuthStatus]=useState<'sent'|'verified'|null>(null)
   const [catalogProducts,setCatalogProducts]=useState<CatalogProduct[]>([])
   const [catalogLoading,setCatalogLoading]=useState(Boolean(supabase))
   const [catalogError,setCatalogError]=useState(supabase?'':'Product catalog is not configured.')
+  const [catalogReload,setCatalogReload]=useState(0)
+  const retryCatalog=()=>{if(!supabase)return;setCatalogLoading(true);setCatalogError('');setCatalogReload(value=>value+1)}
+  const navigateAfterAuth=()=>{const destination=localStorage.getItem(CHECKOUT_RETURN_KEY)==='#/checkout'?'#/checkout':'#/dashboard/overview';localStorage.removeItem(CHECKOUT_RETURN_KEY);navigate(destination)}
 
   useEffect(()=>{
     const client=supabase
@@ -136,7 +142,7 @@ function App(){
         setAuthStatus('verified')
         const verifiedEvent={id:'verified-'+Date.now(),type:'verification',title:'Email verified',message:'Your Piece View account is ready',time:'Just now',read:false,route:'#/dashboard/overview'}
         setNotifications(previous=>{const next=[verifiedEvent,...previous].slice(0,20);localStorage.setItem('pieceview_notifications',JSON.stringify(next));return next})
-        navigate('#/dashboard/overview')
+        navigateAfterAuth()
       }
     }
     const {data:{subscription}}=client.auth.onAuthStateChange((event,session)=>{
@@ -150,7 +156,7 @@ function App(){
         localStorage.removeItem('pieceview_pending_verification')
         setAuthStatus('verified')
         window.history.replaceState({},'',window.location.pathname)
-        navigate('#/dashboard/overview')
+        navigateAfterAuth()
       }
     }).catch(()=>{if(active)setAuthReady(true)})
     return()=>{active=false;subscription.unsubscribe()}
@@ -167,7 +173,41 @@ function App(){
     })
     return()=>{active=false}
   },[authUserId])
-  useEffect(()=>{const client=supabase;if(!client)return;let active=true;const loadCatalog=async()=>{const {data,error}=await client.from('catalog_products').select('id,name,category,product_type,texture,product_length,price,old_price,image,image_path,tag,stock_quantity,active').order('created_at',{ascending:true});if(!active)return;setCatalogLoading(false);if(error){setCatalogError(error.message);return}setCatalogError('');setCatalogProducts((data||[]).map(mapCatalogProduct))};loadCatalog();const channel=client.channel('store-catalog').on('postgres_changes',{event:'*',schema:'public',table:'catalog_products'},loadCatalog).subscribe();return()=>{active=false;client.removeChannel(channel)}},[])
+  useEffect(()=>{
+    const client=supabase
+    if(!client)return
+    let active=true
+    let requestSequence=0
+    const loadCatalog=async()=>{
+      const request=++requestSequence
+      setCatalogLoading(true)
+      try{
+        const catalogResult=await client.from('catalog_products').select('id,name,category,product_type,description,texture,product_length,price,old_price,image,image_path,tag,stock_quantity,active').order('created_at',{ascending:true})
+        let products:CatalogProduct[]
+        if(catalogResult.error?.code==='42703'&&catalogResult.error.message.includes('description')){
+          console.warn('Product descriptions are unavailable until the catalog description migration is applied.')
+          const legacyResult=await client.from('catalog_products').select('id,name,category,product_type,texture,product_length,price,old_price,image,image_path,tag,stock_quantity,active').order('created_at',{ascending:true})
+          if(legacyResult.error)throw legacyResult.error
+          products=(legacyResult.data||[]).map(mapCatalogProduct)
+        }else{
+          if(catalogResult.error)throw catalogResult.error
+          products=(catalogResult.data||[]).map(mapCatalogProduct)
+        }
+        if(!active||request!==requestSequence)return
+        setCatalogProducts(products)
+        setCatalogError('')
+      }catch(loadError){
+        if(!active||request!==requestSequence)return
+        console.error('Unable to load product catalogue:',loadError)
+        setCatalogError('Products could not be loaded. Check your connection and try again.')
+      }finally{
+        if(active&&request===requestSequence)setCatalogLoading(false)
+      }
+    }
+    loadCatalog()
+    const channel=client.channel('store-catalog').on('postgres_changes',{event:'*',schema:'public',table:'catalog_products'},loadCatalog).subscribe()
+    return()=>{active=false;client.removeChannel(channel)}
+  },[catalogReload])
   useEffect(()=>{if(!signedIn||!supabase)return;const client=supabase;const load=async()=>{const {data:{user}}=await client.auth.getUser();if(!user)return;const [cartRows,wishlistRows,addressRows,orderRows]=await Promise.all([client.from('customer_cart').select('*').eq('user_id',user.id),client.from('customer_wishlist').select('*').eq('user_id',user.id),client.from('customer_addresses').select('*').eq('user_id',user.id).order('created_at',{ascending:false}),client.from('customer_orders').select('*,customer_order_items(*)').eq('user_id',user.id).order('created_at',{ascending:false})]);if(cartRows.data)setCart(cartRows.data.map(row=>({name:row.product_name,type:row.product_type,price:Number(row.price),image:row.image,quantity:row.quantity})));if(wishlistRows.data)setWishlist(wishlistRows.data.map(row=>row.product_name));if(addressRows.data)setAddresses(addressRows.data.map(row=>({id:row.id,label:row.label,address:row.address,phone:row.phone||''})));if(orderRows.data){setOrders(orderRows.data.map(row=>({id:row.public_id,name:row.customer_name,email:row.customer_email,address:row.shipping_address,phone:row.phone,payment:row.payment_method,paymentStatus:row.payment_status,total:Number(row.total),status:row.status,createdAt:row.created_at,items:(row.customer_order_items||[]).map((item:any)=>({name:item.product_name,type:item.product_type,price:Number(item.price),quantity:item.quantity,image:item.image}))})));if(orderRows.data.length){setNotifications(previous=>{if(previous.some(item=>item.type==='order'&&previous.length))return previous;const loaded=orderRows.data.slice(0,5).map((row:any)=>({id:`order-${row.public_id}`,type:'order',title:'Order update',message:`${row.public_id} is ${row.status.toLowerCase()}`,time:new Date(row.created_at).toLocaleDateString(),read:true,route:'#/dashboard/orders'}));const next=[...loaded,...previous].slice(0,20);localStorage.setItem('pieceview_notifications',JSON.stringify(next));return next})}}setBackendReady(true)};load()},[signedIn])
   useEffect(()=>{
     if(!signedIn||!backendReady||!supabase)return;
@@ -271,22 +311,22 @@ function App(){
     setPassword('')
     setConfirmPassword('')
     setNotice(authMode==='login'?'Signed in successfully':'Account created successfully')
-    if(window.location.hash.startsWith('#/auth/'))navigate('#/dashboard/overview')
+    if(window.location.hash.startsWith('#/auth/'))navigateAfterAuth()
   }
 
   const openAuth=(mode:'login'|'signup')=>{setAuthMode(mode);setError('');setAuthOpen(true);window.location.hash=`#/auth/${mode}`}
-  const closeAuth=()=>{setAuthOpen(false);if(window.location.hash.startsWith('#/auth/'))window.location.hash='#/'}
+  const closeAuth=()=>{const returnToCheckout=localStorage.getItem(CHECKOUT_RETURN_KEY)==='#/checkout';localStorage.removeItem(CHECKOUT_RETURN_KEY);setAuthOpen(false);if(window.location.hash.startsWith('#/auth/'))window.location.hash=returnToCheckout?'#/checkout':'#/'}
 
   if(passwordResetRoute)return <AuthModal close={()=>{window.location.pathname='/'} } submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode='reset' setAuthMode={setAuthMode} loading={authLoading}/>
 
   const totalCartCount = cart.reduce((total, item) => total + (item.quantity || 1), 0)
   const publicCustomerRoute=hash.startsWith('#/shop')||hash.startsWith('#/cart')||hash.startsWith('#/wishlist')||hash.startsWith('#/checkout')||hash.startsWith('#/payment/verify')||hash.startsWith('#/support')||hash.startsWith('#/shipping')||hash.startsWith('#/returns')||hash.startsWith('#/privacy')
-  if(publicCustomerRoute)return <><CustomerPage route={hash} cart={cart} setCart={setCart} setOrders={setOrders} setNotifications={setNotifications} wishlist={wishlist} setWishlist={setWishlist} setNotice={setNotice} openAuth={openAuth} signedIn={signedIn} currentUser={currentUser} authReady={authReady} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError}/><MovableCartBag cartCount={totalCartCount} onOpen={()=>setMiniCartOpen(true)} /><MiniCartDrawer isOpen={miniCartOpen} onClose={()=>setMiniCartOpen(false)} cart={cart} setCart={setCart} productList={catalogProducts} setNotice={setNotice}/></>
+  if(publicCustomerRoute)return <>{hash.startsWith('#/cart')?<CustomerCartRoute cart={cart} setCart={setCart} setNotice={setNotice} catalogProducts={catalogProducts} catalogLoading={catalogLoading} signedIn={signedIn} currentUser={currentUser} authReady={authReady} wishlistCount={wishlist.length} openAuth={openAuth}/>:<CustomerPage route={hash} cart={cart} setCart={setCart} setOrders={setOrders} setNotifications={setNotifications} wishlist={wishlist} setWishlist={setWishlist} setNotice={setNotice} openAuth={openAuth} signedIn={signedIn} currentUser={currentUser} authReady={authReady} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} />}{catalogError&&supabase&&<CatalogRetryNotice onRetry={retryCatalog} />}</>
 
   const admin=window.location.pathname.replace(/\/$/, '')==='/admin'||hash==='#/admin'
   if(admin){if(!signedIn)return <AdminPasswordLogin/>;if(adminRoleLoading)return <AdminAccessLoading/>;if(!isAdmin)return <AdminAccessDenied denied error={adminRoleError}/>;return <AdminPage user={currentUser}/>}
 
-  if(!dashboard) return <><Landing openAuth={openAuth} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} signedIn={signedIn} currentUser={currentUser} authReady={authReady} cartCount={totalCartCount} wishlistCount={wishlist.length}/>{authOpen&&<AuthModal close={closeAuth} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />}<MovableCartBag cartCount={totalCartCount} onOpen={()=>setMiniCartOpen(true)} /><MiniCartDrawer isOpen={miniCartOpen} onClose={()=>setMiniCartOpen(false)} cart={cart} setCart={setCart} productList={catalogProducts} setNotice={setNotice}/></>
+  if(!dashboard) return <><Landing openAuth={openAuth} catalogProducts={catalogProducts} catalogLoading={catalogLoading} catalogError={catalogError} catalogConfigured={Boolean(supabase)} retryCatalog={retryCatalog} signedIn={signedIn} currentUser={currentUser} authReady={authReady} cartCount={totalCartCount} wishlistCount={wishlist.length}/>{authOpen&&<AuthModal close={closeAuth} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />}</>
 
   const go=(name:string)=>navigate(`#/dashboard/${name}`)
 
@@ -304,6 +344,54 @@ function App(){
         {route==='shipping'&&<PolicyPage kind='shipping'/>}
       </div></main>{authOpen&&<AuthModal close={()=>setAuthOpen(false)} submit={submitAuth} email={email} setEmail={setEmail} password={password} setPassword={setPassword} error={error} name={name} setName={setName} confirmPassword={confirmPassword} setConfirmPassword={setConfirmPassword} authMode={authMode} setAuthMode={setAuthMode} loading={authLoading} />}{authStatus&&<VerificationStatus status={authStatus} email={email} close={()=>setAuthStatus(null)} />} {notice&&<div className="toast" role="status">✓ {notice}<button onClick={()=>setNotice('')}><X/></button></div>}</div>
 }
+
+function CustomerCartRoute({cart,setCart,setNotice,catalogProducts,catalogLoading,signedIn,currentUser,authReady,wishlistCount,openAuth}:{cart:any[],setCart:(items:any[])=>void,setNotice:(message:string)=>void,catalogProducts:CatalogProduct[],catalogLoading:boolean,signedIn:boolean,currentUser:{name:string,email:string}|null,authReady:boolean,wishlistCount:number,openAuth:(mode:'login'|'signup')=>void}){
+  const productList=catalogProducts.filter(product=>product.active!==false)
+  const cartTotal=cart.reduce((total,item)=>total+(productList.find(product=>product.name===item.name)?.price??item.price??0)*(item.quantity||1),0)
+  const unavailableCartItems=catalogLoading?[]:cart.filter(item=>{
+    const product=productList.find(candidate=>candidate.name===item.name)
+    return !product||(item.quantity||1)>Math.min(product.stock_quantity??0,20)
+  })
+  const persist=(next:any[])=>{setCart(next);localStorage.setItem('pieceview_cart',JSON.stringify(next))}
+  return <main className="customer-store">
+    <CustomerStoreHeader signedIn={signedIn} currentUser={currentUser} authReady={authReady} openAuth={openAuth} cartCount={cart.reduce((total,item)=>total+(item.quantity||1),0)} wishlistCount={wishlistCount}/>
+    <section className="cart-page">
+      <div>
+        <p className="landing-eyebrow">YOUR BAG</p>
+        <h1>Shopping cart</h1>
+        {!signedIn&&cart.length>0&&<p className="checkout-account-note">Sign in is required to place an order. Your bag will be saved while you sign in.</p>}
+        {unavailableCartItems.length>0&&<p className="cart-stock-warning" role="alert">Some pieces in your bag are unavailable or exceed current stock. Adjust them before checkout.</p>}
+        {cart.length?cart.map(item=>{
+          const product=productList.find(candidate=>candidate.name===item.name)
+          const maxQuantity=Math.min(product?.stock_quantity??0,20)
+          return <article className="cart-row" key={item.cartKey||item.name}>
+            <img src={item.image||product?.image} alt={item.name}/>
+            <div><h3>{item.name}</h3><p>{item.type}</p></div>
+            <strong>₦{((product?.price??item.price??0)*(item.quantity||1)).toLocaleString('en-NG')}</strong>
+            <div className="quantity-control">
+              <button type="button" aria-label={`Decrease ${item.name} quantity`} onClick={()=>persist(cart.map(row=>row.name===item.name?{...row,quantity:Math.max(1,(row.quantity||1)-1)}:row))}>−</button>
+              <span>{item.quantity||1}</span>
+              <button type="button" aria-label={`Increase ${item.name} quantity`} disabled={(item.quantity||1)>=maxQuantity} onClick={()=>{
+                if((item.quantity||1)>=maxQuantity){setNotice('You have reached the purchase limit for this piece');return}
+                persist(cart.map(row=>row.name===item.name?{...row,quantity:(row.quantity||1)+1}:row))
+              }}>+</button>
+            </div>
+            <button type="button" className="cart-remove" onClick={()=>persist(cart.filter(row=>row.name!==item.name))}>Remove</button>
+          </article>
+        }):<EmptyState title="Your cart is empty" copy="Explore the collection and add a piece to begin." action="Shop collection" onAction={()=>navigate('#/shop')}/>}
+      </div>
+      {cart.length>0&&<aside className="cart-summary">
+        <h2>Order summary</h2>
+        <div><span>Subtotal</span><strong>₦{cartTotal.toLocaleString('en-NG')}</strong></div>
+        <div><span>Delivery</span><strong>₦2,500</strong></div>
+        <div className="cart-summary-total"><span>Total</span><strong>₦{(cartTotal+2500).toLocaleString('en-NG')}</strong></div>
+        <button type="button" onClick={()=>navigate('#/checkout')}>{signedIn?'Continue to checkout':'Sign in to checkout'}</button>
+      </aside>}
+    </section>
+  </main>
+}
+
+function CatalogRetryNotice({onRetry}:{onRetry:()=>void}){return <div className="catalog-retry-notice" role="alert"><span>Products couldn't load. Check your connection and try again.</span><button type="button" onClick={onRetry}>Retry</button></div>}
 
 function CustomerOverview({user,cartCount,wishlistCount,orderCount,go}:{user:{name:string,email:string}|null,cartCount:number,wishlistCount:number,orderCount:number,go:(s:string)=>void}){return <section className="customer-summary"><article><span>Welcome back</span><strong>{user?.name||'Guest customer'}</strong><small>{user?.email||'Sign in to manage your account'}</small></article><article><span>Cart items</span><strong>{cartCount}</strong><button onClick={()=>navigate('#/cart')}>View cart</button></article><article><span>Wishlist</span><strong>{wishlistCount}</strong><button onClick={()=>go('wishlist')}>View wishlist</button></article><article><span>Orders</span><strong>{orderCount}</strong><button onClick={()=>go('orders')}>View orders</button></article></section>}
 
@@ -332,163 +420,6 @@ privacy:{title:'Privacy policy',sections:[{heading:'What we collect',body:'We co
 {heading:'Your data',body:'We do not sell your personal information. Data is stored securely using Supabase. You may request deletion of your account and associated data by contacting us.'}]}}[kind]
 return <main className="policy-page"><section><p className="landing-eyebrow">PIECE VIEW</p><h1>{policies.title}</h1>{policies.sections.map(s=><div className="policy-section" key={s.heading}><h2>{s.heading}</h2><p>{s.body}</p></div>)}<button onClick={()=>navigate('#/')}>Return to store</button></section></main>}
 
-export function MiniCartDrawer({
-  isOpen,
-  onClose,
-  cart,
-  setCart,
-  productList,
-  setNotice,
-}: {
-  isOpen: boolean
-  onClose: () => void
-  cart: any[]
-  setCart: (items: any[]) => void
-  productList: CatalogProduct[]
-  setNotice: (msg: string) => void
-}) {
-  const persist = (key: string, next: any[]) => localStorage.setItem(key, JSON.stringify(next))
-  const subtotal = cart.reduce((total, item) => {
-    const unitPrice = item.price ?? (productList.find(p => p.name === item.name)?.price || 0)
-    return total + unitPrice * (item.quantity || 1)
-  }, 0)
-
-  const freeShippingThreshold = 100000
-  const remainingForFreeShipping = Math.max(0, freeShippingThreshold - subtotal)
-
-  if (!isOpen) return null
-
-  return (
-    <>
-      <div className="mini-cart-backdrop" onClick={onClose} aria-hidden="true" />
-      <aside className="mini-cart-drawer" role="dialog" aria-modal="true" aria-label="Shopping bag drawer">
-        <header className="mini-cart-header">
-          <h2>Your Bag ({cart.reduce((t, i) => t + (i.quantity || 1), 0)})</h2>
-          <button type="button" className="mini-cart-close-btn" onClick={onClose} aria-label="Close cart drawer">
-            <X size={20} />
-          </button>
-        </header>
-
-        <div className="mini-cart-perks-bar">
-          {remainingForFreeShipping > 0 ? (
-            <span>Add <strong>₦{remainingForFreeShipping.toLocaleString('en-NG')}</strong> more for Free Lagos Delivery!</span>
-          ) : (
-            <span>✓ You unlocked <strong>Free Lagos Express Delivery</strong>!</span>
-          )}
-        </div>
-
-        <div className="mini-cart-body">
-          {cart.length === 0 ? (
-            <div className="mini-cart-empty">
-              <ShoppingBag size={38} strokeWidth={1.5} color="#858c7e" />
-              <h3>Your bag is empty</h3>
-              <p>Discover our signature hair pieces and effortless styles.</p>
-              <button
-                type="button"
-                className="mini-cart-checkout-btn"
-                onClick={() => { onClose(); navigate('#/shop') }}
-              >
-                Shop Collection
-              </button>
-            </div>
-          ) : (
-            cart.map(item => {
-              const liveProduct = productList.find(p => p.name === item.name)
-              const unitPrice = item.price ?? (liveProduct?.price || 0)
-              const maxStock = Math.min(liveProduct?.stock_quantity ?? 20, 20)
-
-              return (
-                <article className="mini-cart-item" key={item.cartKey || item.name}>
-                  <img src={item.image || liveProduct?.image} alt={item.name} />
-                  <div className="mini-cart-item-details">
-                    <h4>{item.name}</h4>
-                    {item.customOptions && (
-                      <p className="mini-cart-item-options">
-                        {item.customOptions.capSize?.split(' ')[0]} · {item.customOptions.density?.split(' ')[0]} · {item.customOptions.laceType?.includes('Brown') ? 'Brown Lace' : 'HD Lace'}
-                      </p>
-                    )}
-                    <span className="mini-cart-item-price">
-                      ₦{(unitPrice * (item.quantity || 1)).toLocaleString('en-NG')}
-                    </span>
-                  </div>
-                  <div className="mini-cart-item-actions">
-                    <div className="mini-cart-qty-ctrl">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const next = cart.map(row => (row.cartKey || row.name) === (item.cartKey || item.name)
-                            ? { ...row, quantity: Math.max(1, (row.quantity || 1) - 1) }
-                            : row)
-                          setCart(next)
-                          persist('pieceview_cart', next)
-                        }}
-                      >
-                        −
-                      </button>
-                      <span>{item.quantity || 1}</span>
-                      <button
-                        type="button"
-                        disabled={(item.quantity || 1) >= maxStock}
-                        onClick={() => {
-                          if ((item.quantity || 1) >= maxStock) {
-                            setNotice('Stock limit reached for this item')
-                            return
-                          }
-                          const next = cart.map(row => (row.cartKey || row.name) === (item.cartKey || item.name)
-                            ? { ...row, quantity: (row.quantity || 1) + 1 }
-                            : row)
-                          setCart(next)
-                          persist('pieceview_cart', next)
-                        }}
-                      >
-                        +
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="mini-cart-remove-btn"
-                      onClick={() => {
-                        const next = cart.filter(row => (row.cartKey || row.name) !== (item.cartKey || item.name))
-                        setCart(next)
-                        persist('pieceview_cart', next)
-                      }}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </article>
-              )
-            })
-          )}
-        </div>
-
-        {cart.length > 0 && (
-          <footer className="mini-cart-footer">
-            <div className="mini-cart-subtotal-row">
-              <span>Subtotal</span>
-              <strong>₦{subtotal.toLocaleString('en-NG')}</strong>
-            </div>
-            <button
-              type="button"
-              className="mini-cart-checkout-btn"
-              onClick={() => { onClose(); navigate('#/checkout') }}
-            >
-              Checkout Now · ₦{subtotal.toLocaleString('en-NG')}
-            </button>
-            <button
-              type="button"
-              className="mini-cart-view-btn"
-              onClick={() => { onClose(); navigate('#/cart') }}
-            >
-              View Full Cart
-            </button>
-          </footer>
-        )}
-      </aside>
-    </>
-  )
-}
-
 function ProductDetail({
   product,
   saved,
@@ -509,12 +440,7 @@ function ProductDetail({
   const extraDensityCost = density.includes('210%') ? 15000 : 0
   const effectivePrice = product.price + extraDensityCost
 
-  const galleryImages = [
-    product.image,
-    '/hair/hd-lace.jpg',
-    '/hair/silk-bob.jpg',
-    '/hair/soft-layers.jpg',
-  ].filter(Boolean)
+  const galleryImages = [product.image]
 
   const storeSettings = getStoreSettings()
   const cleanPhone = storeSettings.whatsappNumber.replace(/[^0-9]/g, '') || '2348000000000'
@@ -582,7 +508,7 @@ function ProductDetail({
           </div>
 
           <p className="product-detail-description">
-            {[product.type, product.texture, product.length].filter(Boolean).join(' · ') ||
+            {product.description || [product.type, product.texture, product.length].filter(Boolean).join(' · ') ||
               'A carefully selected Piece View style, chosen for a natural finish and effortless wear.'}
           </p>
 
@@ -700,7 +626,7 @@ function ProductDetail({
 
           <div className="product-detail-policies">
             <p><strong>Lagos Dispatch</strong><span>Delivery within 24–48 hours</span></p>
-            <p><strong>Payment Options</strong><span>Bank Transfer · Pay on Delivery · Paystack</span></p>
+            <p><strong>Payment Options</strong><span>Available payment methods appear at checkout</span></p>
             <p><strong>Piece View Guarantee</strong><span>100% Virgin Hair · 7-day return window</span></p>
           </div>
 
@@ -807,108 +733,6 @@ function AdminAccessDenied({denied=true,error=''}:{denied?:boolean,error?:string
 
 function AdminPage({user}:{user:{name:string,email:string}|null}){const [tab,setTab]=useState('overview');const [menuOpen,setMenuOpen]=useState(false);useEffect(()=>{if(!menuOpen)return;const previousOverflow=document.body.style.overflow;document.body.style.overflow='hidden';const closeOnEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setMenuOpen(false)};window.addEventListener('keydown',closeOnEscape);return()=>{document.body.style.overflow=previousOverflow;window.removeEventListener('keydown',closeOnEscape)}},[menuOpen]);const [profiles,setProfiles]=useState<any[]>([]);const [notes,setNotes]=useState<any[]>([]);const [orders,setOrders]=useState<any[]>([]);const [inventory,setInventory]=useState<any[]>([]);const [activity,setActivity]=useState<any[]>([]);const [customerActivity,setCustomerActivity]=useState<any[]>([]);const [selectedCustomer,setSelectedCustomer]=useState<any|null>(null);const [title,setTitle]=useState('');const [body,setBody]=useState('');const [message,setMessage]=useState('');const [customerDataError,setCustomerDataError]=useState('');const [adminPeriod,setAdminPeriod]=useState('Year');const registeredCustomers=profiles.filter(profile=>profile.role==='customer');useEffect(()=>{if(!supabase)return;const client=supabase;Promise.all([client.rpc('admin_list_customers'),client.from('admin_notes').select('*').order('created_at',{ascending:false}),client.from('admin_orders').select('*').order('created_at',{ascending:false}),client.from('catalog_products').select('*').order('created_at',{ascending:false}),client.from('admin_activity').select('*').order('created_at',{ascending:false}).limit(20),client.rpc('admin_list_customer_activity')]).then(([users,privateNotes,orderRows,stockRows,activityRows,customerActivityRows])=>{if(users.error)setCustomerDataError(users.error.message);else setProfiles(users.data||[]);if(customerActivityRows.error)setCustomerDataError(customerActivityRows.error.message);setNotes(privateNotes.data||[]);if(orderRows.error)setCustomerDataError(orderRows.error.message);else setOrders(orderRows.data||[]);if(stockRows.error)setMessage(stockRows.error.message);else setInventory((stockRows.data||[]).map(mapCatalogProduct));setActivity(activityRows.data||[]);setCustomerActivity(customerActivityRows.data||[])})},[]);useEffect(()=>{if(!supabase)return;const client=supabase;let active=true;const reload=async()=>{const [users,customerRows]=await Promise.all([client.rpc('admin_list_customers'),client.rpc('admin_list_customer_activity')]);if(!active)return;setCustomerDataError(users.error?.message||customerRows.error?.message||'');if(!users.error)setProfiles(users.data||[]);if(!customerRows.error)setCustomerActivity(customerRows.data||[])};reload();const interval=window.setInterval(reload,15000);const channel=client.channel('admin-live-customers').on('postgres_changes',{event:'*',schema:'public',table:'profiles'},reload).on('postgres_changes',{event:'INSERT',schema:'public',table:'admin_customer_activity'},reload).subscribe();return()=>{active=false;window.clearInterval(interval);client.removeChannel(channel)}},[]);const addNote=async(event:React.FormEvent)=>{event.preventDefault();if(!title.trim()||!body.trim())return setMessage('Add a title and message.');if(!supabase)return;const {data:{user:authUser}}=await supabase.auth.getUser();if(!authUser)return;const {error}=await supabase.from('admin_notes').insert({owner_id:authUser.id,title:title.trim(),body:body.trim()});if(error)setMessage(error.message);else{setTitle('');setBody('');setMessage('Private note saved');const {data}=await supabase.from('admin_notes').select('*').order('created_at',{ascending:false});setNotes(data||[])}};const tabs=[['overview','Overview'],['users','Users'],['analytics','Analytics'],['customers','Customers'],['orders','Orders'],['inventory','Products'],['marketing','Marketing'],['notes','Private notes'],['activity','Activity'],['settings','Settings']];return <main className="admin-page"><aside id="admin-navigation" className={`admin-sidebar ${menuOpen?'open':''}`}><button type="button" className="admin-mobile-close" aria-label="Close admin menu" onClick={()=>setMenuOpen(false)}><X/></button><div className="admin-brand"><BrandMark/><strong>PIECE VIEW</strong></div><span>Administrator</span><nav>{tabs.map(([key,label])=><button key={key} className={tab===key?'active':''} onClick={()=>{setTab(key);setMenuOpen(false)}}>{label}</button>)}</nav><button className="admin-logout" onClick={async()=>{if(supabase)await supabase.auth.signOut();navigate('#/')}}>Sign out</button></aside>{menuOpen&&<button type="button" className="admin-menu-backdrop" aria-label="Close admin menu" onClick={()=>setMenuOpen(false)}/>}<section className="admin-main"><header><button type="button" className="admin-header-menu" aria-label="Open admin menu" aria-expanded={menuOpen} aria-controls="admin-navigation" onClick={()=>setMenuOpen(true)}><Menu/></button><div><p>ADMINISTRATION</p><h1>{tabs.find(item=>item[0]===tab)?.[1]}</h1></div><div className="admin-user"><span>{user?.name||'Administrator'}</span><small>{user?.email}</small></div></header>{customerDataError&&<p className="admin-message" role="alert">{customerDataError}</p>}{tab==='overview'&&<><section className="admin-stats"><article><span>Registered customers</span><strong>{registeredCustomers.length}</strong><small>Customer accounts</small></article><article><span>Orders</span><strong>{orders.length}</strong><small>Recorded transactions</small></article><article><span>Shop products</span><strong>{inventory.filter(item=>item.active!==false).length}</strong><small>Active catalog items</small></article><article><span>Private notes</span><strong>{notes.length}</strong><small>Admin-only records</small></article></section><section className="admin-panels"><article><h2>Recent users</h2>{profiles.slice(0,6).map(profile=><div className="admin-row" key={profile.id}><strong>{profile.full_name||profile.email}</strong><span>{profile.role}</span></div>)}{!profiles.length&&<p className="admin-empty">No registered users yet.</p>}</article><article><h2>Recent customer activity</h2>{customerActivity.slice(0,6).map(item=><div className="admin-row" key={item.id}><strong>{item.action}</strong><span>{item.actor_email||item.details||'Customer'}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{!customerActivity.length&&<p className="admin-empty">No live customer activity yet.</p>}</article></section></>} {tab==='users'&&<section className="admin-customer-layout"><div className="admin-table"><h2>Registered users</h2>{profiles.map(profile=><button className={`admin-customer-row ${selectedCustomer?.id===profile.id?'active':''}`} key={profile.id} onClick={()=>setSelectedCustomer(profile)}><strong>{profile.full_name||profile.email?.split('@')[0]||'No name'}</strong><span>{profile.email}</span><b>{profile.role}</b></button>)}{!profiles.length&&<p className="admin-empty">No registered users yet.</p>}</div>{selectedCustomer?<article className="admin-customer-detail"><h2>Customer details</h2><label>Full name<input value={selectedCustomer.full_name||''} onChange={event=>setSelectedCustomer({...selectedCustomer,full_name:event.target.value})}/></label><label>Email address<input type="email" value={selectedCustomer.email||''} onChange={event=>setSelectedCustomer({...selectedCustomer,email:event.target.value})}/></label><label>Phone number<input value={selectedCustomer.phone||''} onChange={event=>setSelectedCustomer({...selectedCustomer,phone:event.target.value})}/></label><label>Account role<select value={selectedCustomer.role||'customer'} onChange={event=>setSelectedCustomer({...selectedCustomer,role:event.target.value})}><option value="customer">Customer</option><option value="admin">Administrator</option></select></label><button onClick={async()=>{if(!supabase)return;const {error}=await supabase.from('profiles').update({full_name:selectedCustomer.full_name,email:selectedCustomer.email,phone:selectedCustomer.phone||null,role:selectedCustomer.role}).eq('id',selectedCustomer.id);if(error)setMessage(error.message);else{setProfiles(previous=>previous.map(profile=>profile.id===selectedCustomer.id?selectedCustomer:profile));setMessage('Customer details updated')}}}>Save customer</button>{message&&<p className="admin-message">{message}</p>}<h3>Recent customer activity</h3>{customerActivity.filter(item=>item.user_id===selectedCustomer.id).slice(0,12).map(item=><div className="admin-row" key={item.id}><strong>{item.action}</strong><span>{item.details}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{!customerActivity.some(item=>item.user_id===selectedCustomer.id)&&<p className="admin-empty">No activity recorded for this customer.</p>}</article>:<article className="admin-customer-detail"><h2>Customer details</h2><p className="admin-empty">Select a customer to view and edit details.</p></article>}</section>} {tab==='orders'&&<AdminOrders orders={orders} setOrders={setOrders} setInventory={setInventory} setMessage={setMessage}/>} {tab==='inventory'&&<AdminCatalog products={inventory} onProductsChange={setInventory} message={message} setMessage={setMessage}/>} {tab==='marketing'&&<MarketingAdmin/>} {tab==='notes'&&<section className="admin-note-layout"><form onSubmit={addNote}><h2>Add private note</h2><label>Title<input value={title} onChange={event=>setTitle(event.target.value)} placeholder="Internal title"/></label><label>Message<textarea value={body} onChange={event=>setBody(event.target.value)} placeholder="Sensitive information"/></label>{message&&<p className="admin-message">{message}</p>}<button type="submit">Save securely</button></form><div className="admin-notes"><h2>Private notes</h2>{notes.map(note=><article key={note.id}><strong>{note.title}</strong><p>{note.body}</p><time>{note.created_at?new Date(note.created_at).toLocaleString():''}</time></article>)}{!notes.length&&<p className="admin-empty">No private notes yet.</p>}</div></section>} {tab==='activity'&&<section className="admin-table"><h2>Recent activity</h2><div className="admin-activity-list">{customerActivity.map(item=><div className="admin-table-row" key={item.id}><strong>{item.action}</strong><span>{item.actor_email||'Customer'}</span><time>{item.details||''} · {item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}{activity.map(item=><div className="admin-table-row" key={`admin-${item.id}`}><strong>{item.action}</strong><span>{item.actor_email||'System'}</span><time>{item.created_at?new Date(item.created_at).toLocaleString():''}</time></div>)}</div>{!customerActivity.length&&!activity.length&&<p className="admin-empty">No recent activity recorded.</p>}</section>} {tab==='analytics'&&<Suspense fallback={<p className="admin-empty" role="status">Loading analytics…</p>}><LazyAnalytics orders={orders} period={adminPeriod} setPeriod={setAdminPeriod}/></Suspense>} {tab==='customers'&&<section className="admin-table"><h2>Registered customers ({registeredCustomers.length})</h2>{registeredCustomers.map(profile=><div className="admin-table-row" key={profile.id}><strong>{profile.full_name||profile.email?.split('@')[0]||'Customer'}</strong><span>{profile.email}</span><time>{profile.role||'customer'} · {profile.created_at?new Date(profile.created_at).toLocaleDateString():''}</time></div>)}{!registeredCustomers.length&&<p className="admin-empty">No registered customers.</p>}</section>} {tab==='settings'&&<section className="admin-settings"><h2>Security settings</h2><dl><div><dt>Administrator account</dt><dd>{user?.email||'Role-based access'}</dd></div><div><dt>Admin route</dt><dd>/admin</dd></div><div><dt>Authentication</dt><dd>Supabase password login</dd></div><div><dt>Data protection</dt><dd>Row Level Security required</dd></div></dl></section>}</section></main>}
 
-function MovableCartBag({ cartCount, onOpen }: { cartCount: number, onOpen: () => void }) {
-  const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
-    try {
-      const saved = localStorage.getItem('pieceview_cart_bag_pos')
-      if (saved) return JSON.parse(saved)
-    } catch {
-      localStorage.removeItem('pieceview_cart_bag_pos')
-    }
-    return null
-  })
-  const isDragging = useRef(false)
-  const dragCoord = useRef({ startX: 0, startY: 0, initialX: 0, initialY: 0 })
-  const moved = useRef(false)
-
-  const handleStart = (clientX: number, clientY: number, el: HTMLElement) => {
-    const rect = el.getBoundingClientRect()
-    dragCoord.current = {
-      startX: clientX,
-      startY: clientY,
-      initialX: rect.left,
-      initialY: rect.top,
-    }
-    isDragging.current = true
-    moved.current = false
-  }
-
-  const handleMove = (clientX: number, clientY: number) => {
-    if (!isDragging.current) return
-    const dx = clientX - dragCoord.current.startX
-    const dy = clientY - dragCoord.current.startY
-    if (Math.hypot(dx, dy) > 6) {
-      moved.current = true
-    }
-    const maxX = Math.max(10, window.innerWidth - 64)
-    const maxY = Math.max(10, window.innerHeight - 64)
-    const nextX = Math.min(maxX, Math.max(10, dragCoord.current.initialX + dx))
-    const nextY = Math.min(maxY, Math.max(10, dragCoord.current.initialY + dy))
-    setPosition({ x: nextX, y: nextY })
-  }
-
-  const handleEnd = () => {
-    if (!isDragging.current) return
-    isDragging.current = false
-    if (moved.current && position) {
-      localStorage.setItem('pieceview_cart_bag_pos', JSON.stringify(position))
-    }
-  }
-
-  const onTouchStart = (e: React.TouchEvent<HTMLButtonElement>) => {
-    const touch = e.touches[0]
-    handleStart(touch.clientX, touch.clientY, e.currentTarget)
-  }
-  const onTouchMove = (e: React.TouchEvent<HTMLButtonElement>) => {
-    const touch = e.touches[0]
-    handleMove(touch.clientX, touch.clientY)
-  }
-  const onTouchEnd = () => handleEnd()
-
-  const onMouseDown = (e: React.MouseEvent<HTMLButtonElement>) => {
-    handleStart(e.clientX, e.clientY, e.currentTarget)
-    const onMouseMove = (ev: MouseEvent) => handleMove(ev.clientX, ev.clientY)
-    const onMouseUp = () => {
-      handleEnd()
-      window.removeEventListener('mousemove', onMouseMove)
-      window.removeEventListener('mouseup', onMouseUp)
-    }
-    window.addEventListener('mousemove', onMouseMove)
-    window.addEventListener('mouseup', onMouseUp)
-  }
-
-  const handleClick = (e: React.MouseEvent) => {
-    if (moved.current) {
-      e.preventDefault()
-      e.stopPropagation()
-      return
-    }
-    onOpen()
-  }
-
-  const style: React.CSSProperties = position
-    ? { left: `${position.x}px`, top: `${position.y}px`, right: 'auto', bottom: 'auto' }
-    : {}
-
-  return (
-    <button
-      type="button"
-      className="movable-cart-bag"
-      style={style}
-      onTouchStart={onTouchStart}
-      onTouchMove={onTouchMove}
-      onTouchEnd={onTouchEnd}
-      onMouseDown={onMouseDown}
-      onClick={handleClick}
-      aria-label={`Movable shopping cart with ${cartCount} items`}
-      title="Shopping cart (drag to move anywhere)"
-    >
-      <ShoppingBag size={22} />
-      {cartCount > 0 && <span className="movable-cart-badge">{cartCount}</span>}
-    </button>
-  )
-}
-
 function CustomerStoreHeader({
   signedIn,
   currentUser,
@@ -926,6 +750,20 @@ function CustomerStoreHeader({
 }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenuOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [mobileMenuOpen])
+
   return (
     <header className="customer-store-nav site-header">
       <div className="site-header-main">
@@ -937,6 +775,7 @@ function CustomerStoreHeader({
         <nav className="header-nav-desktop" aria-label="Store navigation">
           <button onClick={() => navigate('#/shop')}>Shop</button>
           <button onClick={() => { if (window.location.hash === '' || window.location.hash === '#/') document.getElementById('collection')?.scrollIntoView({behavior:'smooth'}); else navigate('#/shop'); }}>Collection</button>
+          <button onClick={navigateToHairGuide}>Hair guide</button>
           <button onClick={navigateToAbout}>About</button>
           <button onClick={() => navigate('#/shipping')}>Shipping</button>
           <button onClick={() => navigate('#/returns')}>Returns</button>
@@ -1003,20 +842,12 @@ function CustomerStoreHeader({
         </div>
       </div>
 
-      <nav className="header-mobile-strip" aria-label="Quick links">
-        <button onClick={() => navigate('#/shop')}>Shop</button>
-        <button onClick={() => { if (window.location.hash === '' || window.location.hash === '#/') document.getElementById('collection')?.scrollIntoView({behavior:'smooth'}); else navigate('#/shop'); }}>Collection</button>
-        <button onClick={navigateToAbout}>About</button>
-        <button onClick={() => navigate('#/shipping')}>Shipping</button>
-        <button onClick={() => navigate('#/returns')}>Returns</button>
-        <button onClick={() => navigate('#/support')}>Support</button>
-      </nav>
-
       {mobileMenuOpen && (
         <div className="header-mobile-dropdown">
           <div className="header-mobile-links">
             <button onClick={() => { navigate('#/shop'); setMobileMenuOpen(false); }}>Shop all pieces <ChevronRight size={16}/></button>
             <button onClick={() => { if (window.location.hash === '' || window.location.hash === '#/') document.getElementById('collection')?.scrollIntoView({behavior:'smooth'}); else navigate('#/shop'); setMobileMenuOpen(false); }}>Featured collection <ChevronRight size={16}/></button>
+            <button onClick={() => { navigateToHairGuide(); setMobileMenuOpen(false); }}>Hair textures & care <ChevronRight size={16}/></button>
             <button onClick={() => { navigateToAbout(); setMobileMenuOpen(false); }}>About our promise <ChevronRight size={16}/></button>
             <button onClick={() => { navigate('#/shipping'); setMobileMenuOpen(false); }}>Shipping & delivery <ChevronRight size={16}/></button>
             <button onClick={() => { navigate('#/returns'); setMobileMenuOpen(false); }}>Returns & refunds <ChevronRight size={16}/></button>
@@ -1029,10 +860,7 @@ function CustomerStoreHeader({
                 <strong>Signed in as {currentUser.name || currentUser.email}</strong>
               </button>
             ) : (
-              <div className="header-mobile-auth-pair">
-                <button className="auth-btn-signin" onClick={() => { openAuth('login'); setMobileMenuOpen(false); }}>Sign in</button>
-                <button className="auth-btn-signup" onClick={() => { openAuth('signup'); setMobileMenuOpen(false); }}>Sign up</button>
-              </div>
+              <button className="auth-btn-signup" onClick={() => { openAuth('signup'); setMobileMenuOpen(false); }}>Create an account</button>
             )}
           </div>
         </div>
