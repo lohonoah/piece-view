@@ -16,6 +16,7 @@ import './catalog-badges.css'
 import './BrandPalette.css'
 import './CustomerStoreHeader.css'
 import './AuthResponsive.css'
+import './StoreAnimations.css'
 import { supabase } from './lib/supabase'
 
 const LazyAnalytics = lazy(() => import('./Analytics').then(module => ({ default: module.Analytics })))
@@ -34,8 +35,8 @@ function Landing({openAuth,catalogProducts,catalogLoading,catalogError,catalogCo
     <CustomerStoreHeader signedIn={signedIn} currentUser={currentUser} authReady={authReady} openAuth={openAuth} cartCount={cartCount} wishlistCount={wishlistCount}/>
     <main>
       <section className="hero"><div className="hero-copy"><p className="landing-eyebrow">THE NEW HAIR STANDARD</p><h1>Beautifully made.<br/><em>Unmistakably yours.</em></h1><p>Premium wigs and extensions designed for effortless wear, natural finishes, and confidence that lasts.</p><div className="hero-actions"><button className="hero-primary" onClick={()=>navigate('#/shop')}>Explore collection <ArrowRight size={17}/></button><button className="hero-secondary" onClick={()=>navigate('#/dashboard/overview')}>My account</button></div></div><div className="hero-image"><img src="/hair/hd-lace.jpg" alt="Premium Piece View lace wig" onError={(e)=>{const t=e.currentTarget;t.style.display='none';const p=t.closest('.hero-image') as HTMLElement|null;if(p)p.style.background='linear-gradient(135deg,#e8e5dc 0%,#d4c8b8 100%)'}}/><div className="hero-card"><span>Limited edition</span><strong>Silk Press Bob</strong><p>From {String.fromCharCode(8358)}48,500</p></div></div></section>
-      <section className="trust-strip"><div><strong>100%</strong><span>Premium human hair</span></div><div><strong>4.9/5</strong><span>Customer rating</span></div><div><strong>48 hr</strong><span>Lagos dispatch</span></div><div><strong>7 day</strong><span>Easy returns</span></div></section>
-      <section className="landing-collection" id="collection"><div className="section-heading"><div><p className="landing-eyebrow">SHOP THE EDIT</p><h2>Made to be noticed</h2></div><button onClick={()=>navigate('#/shop')}>View all pieces <ArrowRight size={16}/></button></div>{catalogLoading?<p className="catalog-empty" role="status">Loading products...</p>:catalogError?<div className="catalog-empty" role="alert"><p>{catalogConfigured?"Products couldn't load just now.":"The product catalog isn't configured yet."}</p>{catalogConfigured&&<button type="button" onClick={retryCatalog} disabled={catalogLoading}>Try again</button>}</div>:activeProducts.length?<div className="landing-grid">{activeProducts.map(product=><article className="landing-product" key={product.id||product.name}><div><img src={product.image} alt={product.name}/><span>{product.tag||product.category}</span></div><h3><button className="product-title-link" onClick={()=>navigate('#/shop/product/'+(product.id??encodeURIComponent(product.name)))}>{product.name}</button></h3><p>{[product.type,product.texture,product.length].filter(Boolean).join(' | ')}</p><CatalogPrice product={product}/><CatalogStock product={product}/></article>)}</div>:<p className="catalog-empty">No products are available yet.</p>}</section>
+      <section className="trust-strip" data-reveal><div><strong>100%</strong><span>Premium human hair</span></div><div><strong>4.9/5</strong><span>Customer rating</span></div><div><strong>48 hr</strong><span>Lagos dispatch</span></div><div><strong>7 day</strong><span>Easy returns</span></div></section>
+      <section className="landing-collection" id="collection" data-reveal><div className="section-heading"><div><p className="landing-eyebrow">SHOP THE EDIT</p><h2>Made to be noticed</h2></div><button onClick={()=>navigate('#/shop')}>View all pieces <ArrowRight size={16}/></button></div>{catalogLoading?<p className="catalog-empty" role="status">Loading products...</p>:catalogError?<div className="catalog-empty" role="alert"><p>{catalogConfigured?"Products couldn't load just now.":"The product catalog isn't configured yet."}</p>{catalogConfigured&&<button type="button" onClick={retryCatalog} disabled={catalogLoading}>Try again</button>}</div>:activeProducts.length?<div className="landing-grid">{activeProducts.map(product=><article className="landing-product" key={product.id||product.name}><div><img src={product.image} alt={product.name}/><span>{product.tag||product.category}</span></div><h3><button className="product-title-link" onClick={()=>navigate('#/shop/product/'+(product.id??encodeURIComponent(product.name)))}>{product.name}</button></h3><p>{[product.type,product.texture,product.length].filter(Boolean).join(' | ')}</p><CatalogPrice product={product}/><CatalogStock product={product}/></article>)}</div>:<p className="catalog-empty">No products are available yet.</p>}</section>
       <HairGuide />
       <section className="story" id="story"><div><p className="landing-eyebrow">OUR PROMISE</p><h2>Luxury that feels like you.</h2></div><p>Every Piece View style is selected for movement, texture, and a seamless finish, so it can become part of your rhythm, not the center of it.</p></section>
     </main>
@@ -62,6 +63,24 @@ function LandingFooter(){
 function App(){
   const [hash,setHash]=useState(window.location.hash || '#/')
   const [menuOpen,setMenuOpen]=useState(false)
+  useEffect(()=>{
+    if(!('IntersectionObserver' in window)) {
+      document.querySelectorAll('[data-reveal]').forEach(element=>element.classList.add('is-revealed'))
+      return
+    }
+    const observer=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        if(entry.isIntersecting){
+          entry.target.classList.add('is-revealed')
+          observer.unobserve(entry.target)
+        }
+      })
+    },{rootMargin:'0px 0px -8% 0px',threshold:.12})
+    const observe=()=>document.querySelectorAll('[data-reveal]').forEach(element=>observer.observe(element))
+    observe()
+    const timer=window.setTimeout(observe,400)
+    return()=>{window.clearTimeout(timer);observer.disconnect()}
+  },[hash])
   useEffect(()=>{
     if(!menuOpen)return
     const previousOverflow=document.body.style.overflow

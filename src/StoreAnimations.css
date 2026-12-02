@@ -1,0 +1,167 @@
+.landing .hero-copy {
+  animation: pieceview-copy-in .85s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.landing .hero-image {
+  animation: pieceview-image-in 1.1s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.landing .hero-card {
+  animation: pieceview-card-in .7s cubic-bezier(.2,.75,.25,1) .55s both,
+             pieceview-card-float 4.5s ease-in-out 1.25s infinite;
+}
+
+.landing .hero-primary,
+.landing .hero-secondary,
+.landing .landing-signup,
+.landing .landing-shop {
+  transition: transform .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+
+.landing .hero-primary:hover,
+.landing .hero-secondary:hover,
+.landing .landing-signup:hover,
+.landing .landing-shop:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(32,35,31,.12);
+}
+
+.landing [data-reveal] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity .7s ease, transform .7s cubic-bezier(.2,.75,.25,1);
+}
+
+.landing [data-reveal].is-revealed {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.landing .landing-product,
+.landing .hair-texture-card,
+.landing .hair-care-item {
+  transition: transform .28s cubic-bezier(.2,.75,.25,1), box-shadow .28s ease;
+}
+
+.landing .landing-product:hover,
+.landing .hair-texture-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 16px 34px rgba(40,43,36,.10);
+}
+
+.landing .landing-product img,
+.landing .hair-texture-card img,
+.landing .hair-care-photo img {
+  transition: transform .55s cubic-bezier(.2,.75,.25,1), filter .55s ease;
+}
+
+.landing .landing-product:hover img,
+.landing .hair-texture-card:hover img {
+  transform: scale(1.035);
+}
+
+.landing .hair-care-item:hover {
+  transform: translateX(5px);
+}
+
+.landing .hair-care-photo {
+  overflow: hidden;
+}
+
+.landing .hair-care-photo:hover img {
+  transform: scale(1.025);
+}
+
+.landing [data-reveal].is-revealed .landing-product,
+.landing [data-reveal].is-revealed .hair-texture-card,
+.landing [data-reveal].is-revealed .hair-care-item {
+  animation: pieceview-rise-in .65s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.landing [data-reveal].is-revealed .landing-product:nth-child(2),
+.landing [data-reveal].is-revealed .hair-texture-card:nth-child(2),
+.landing [data-reveal].is-revealed .hair-care-item:nth-child(2) {
+  animation-delay: .08s;
+}
+
+.landing [data-reveal].is-revealed .landing-product:nth-child(3),
+.landing [data-reveal].is-revealed .hair-texture-card:nth-child(3),
+.landing [data-reveal].is-revealed .hair-care-item:nth-child(3) {
+  animation-delay: .16s;
+}
+
+.landing [data-reveal].is-revealed .landing-product:nth-child(4),
+.landing [data-reveal].is-revealed .hair-texture-card:nth-child(4),
+.landing [data-reveal].is-revealed .hair-care-item:nth-child(4) {
+  animation-delay: .24s;
+}
+
+.landing [data-reveal].is-revealed .hair-care-item:nth-child(5) {
+  animation-delay: .32s;
+}
+
+.landing .trust-strip.is-revealed div {
+  animation: pieceview-rise-in .55s cubic-bezier(.2,.75,.25,1) both;
+}
+
+.landing .trust-strip.is-revealed div:nth-child(2) { animation-delay: .08s; }
+.landing .trust-strip.is-revealed div:nth-child(3) { animation-delay: .16s; }
+.landing .trust-strip.is-revealed div:nth-child(4) { animation-delay: .24s; }
+
+@keyframes pieceview-copy-in {
+  from { opacity: 0; transform: translateX(-28px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pieceview-image-in {
+  from { opacity: 0; transform: scale(1.025); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes pieceview-card-in {
+  from { opacity: 0; transform: translateY(18px) scale(.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes pieceview-card-float {
+  0%, 100% { margin-bottom: 0; }
+  50% { margin-bottom: 7px; }
+}
+
+@keyframes pieceview-rise-in {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 720px) {
+  .landing .hero-card {
+    animation: pieceview-card-in .7s cubic-bezier(.2,.75,.25,1) .45s both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing .hero-copy,
+  .landing .hero-image,
+  .landing .hero-card,
+  .landing [data-reveal],
+  .landing [data-reveal].is-revealed,
+  .landing [data-reveal].is-revealed * {
+    animation: none !important;
+  }
+
+  .landing [data-reveal],
+  .landing [data-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+  }
+
+  .landing .landing-product,
+  .landing .hair-texture-card,
+  .landing .hair-care-item,
+  .landing .hero-primary,
+  .landing .hero-secondary,
+  .landing .landing-signup,
+  .landing .landing-shop {
+    transition: none;
+  }
+}

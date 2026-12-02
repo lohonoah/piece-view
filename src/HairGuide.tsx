@@ -58,7 +58,7 @@ const careEssentials = [
 export function HairGuide() {
   return (
     <>
-      <section className="hair-guide" id="hair-guide" aria-labelledby="hair-guide-title">
+      <section className="hair-guide" id="hair-guide" aria-labelledby="hair-guide-title" data-reveal>
         <div className="hair-guide-inner">
           <div className="hair-guide-heading">
             <div>
@@ -85,7 +85,7 @@ export function HairGuide() {
         </div>
       </section>
 
-      <section className="hair-care" id="care-essentials" aria-labelledby="hair-care-title">
+      <section className="hair-care" id="care-essentials" aria-labelledby="hair-care-title" data-reveal>
         <div className="hair-care-inner">
           <div className="hair-care-heading">
             <p className="landing-eyebrow">THE CARE EDIT</p>
