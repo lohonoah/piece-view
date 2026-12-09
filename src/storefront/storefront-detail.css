@@ -125,6 +125,11 @@
   color: var(--line-strong);
 }
 
+.sf-buy__crumb svg {
+  flex: none;
+  color: var(--mauve);
+}
+
 .sf-buy h1 {
   font-size: clamp(1.85rem, 3vw, 2.55rem);
   line-height: 1.06;
@@ -467,6 +472,12 @@
   margin-top: 8px;
   border-radius: 50%;
   background: var(--blush);
+}
+
+.sf-accordion__body li svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+  color: var(--mauve);
 }
 
 .sf-accordion__body p {
@@ -852,31 +863,58 @@
   gap: var(--sp-3);
 }
 
+.sf-auth .field input {
+  width: 100%;
+}
+
 .sf-auth__pw {
   position: relative;
+  display: block;
+  isolation: isolate;
 }
 
 .sf-auth__pw input {
-  padding-right: 68px;
+  width: 100%;
+  padding-right: 52px;
+}
+
+/* Edge and WebKit draw their own reveal control on password inputs, which would
+   sit on top of ours. Hide the native one so only a single eye shows. */
+.sf-auth__pw input::-ms-reveal,
+.sf-auth__pw input::-ms-clear,
+.sf-auth__pw input::-webkit-credentials-auto-fill-button,
+.sf-auth__pw input::-webkit-strong-password-auto-fill-button {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .sf-auth__eye {
   position: absolute;
   top: 50%;
-  right: 6px;
+  right: 8px;
+  z-index: 2;
   transform: translateY(-50%);
-  padding: 6px 9px;
-  border-radius: var(--r-1);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.11em;
-  text-transform: uppercase;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--mauve-deep);
-  transition: background var(--dur) var(--ease);
+  cursor: pointer;
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.sf-auth__eye svg {
+  display: block;
 }
 
 .sf-auth__eye:hover {
   background: var(--blush-soft);
+  color: var(--plum);
 }
 
 .sf-auth__hint {

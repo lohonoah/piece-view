@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Check } from 'lucide-react'
 import { BrandMark } from '../BrandMark'
 import { supabase } from '../lib/supabase'
+import { CategoryIcon } from './categoryIcons'
 import { navigate, scrollToSection } from './routing'
 
 const COPYRIGHT_YEAR = new Date().getFullYear()
@@ -90,18 +91,34 @@ export function SiteFooter() {
         <nav className="sf-footer__col" aria-label="Shop">
           <h2>Shop</h2>
           <button type="button" onClick={() => navigate('#/shop')}>
+            <CategoryIcon name="All" />
             All pieces
           </button>
-          <button type="button" onClick={() => navigate('#/shop')}>
+          <button
+            type="button"
+            onClick={() => navigate('#/shop?c=' + encodeURIComponent('Ready-made human-hair wigs'))}
+          >
+            <CategoryIcon name="Ready-made human-hair wigs" />
             Ready-made wigs
           </button>
-          <button type="button" onClick={() => navigate('#/shop')}>
+          <button
+            type="button"
+            onClick={() => navigate('#/shop?c=' + encodeURIComponent('Raw human-hair bundles'))}
+          >
+            <CategoryIcon name="Raw human-hair bundles" />
             Bundles &amp; closures
           </button>
-          <button type="button" onClick={() => navigate('#/shop')}>
+          <button
+            type="button"
+            onClick={() =>
+              navigate('#/shop?c=' + encodeURIComponent('Haircare and maintenance products'))
+            }
+          >
+            <CategoryIcon name="Haircare and maintenance products" />
             Care &amp; accessories
           </button>
           <button type="button" onClick={() => scrollToSection('hair-guide')}>
+            <CategoryIcon name="Selected hair textures and lengths" />
             Hair textures
           </button>
         </nav>

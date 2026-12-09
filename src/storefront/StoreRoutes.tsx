@@ -54,6 +54,17 @@ function StoreToast({ message, dismiss }: { message: string; dismiss: () => void
   )
 }
 
+/** Reads a category from a #/shop?c=<category> deep link. */
+function categoryFromHash(value: string): string | null {
+  const match = value.match(/^#\/shop\?c=([^&]+)/)
+  if (!match) return null
+  try {
+    return decodeURIComponent(match[1])
+  } catch {
+    return null
+  }
+}
+
 export function StoreRoutes({
   hash,
   cart,
@@ -74,9 +85,22 @@ export function StoreRoutes({
   authReady,
   openAuth,
 }: StoreRoutesProps) {
-  const [category, setCategory] = useState('All')
+  const [category, setCategory] = useState(
+    () => categoryFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'All',
+  )
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('featured')
+
+  // Footer links, the account overview and campaign links can deep-link a category,
+  // e.g. #/shop?c=Closures. Listen for the hash change rather than syncing the prop.
+  useEffect(() => {
+    const applyDeepLink = () => {
+      const linked = categoryFromHash(window.location.hash)
+      if (linked) setCategory(linked)
+    }
+    window.addEventListener('hashchange', applyDeepLink)
+    return () => window.removeEventListener('hashchange', applyDeepLink)
+  }, [])
 
   const activeProducts = catalogProducts.filter(product => product.active !== false)
   const cartCount = cart.reduce((total, item) => total + (item.quantity || 1), 0)

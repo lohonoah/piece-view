@@ -13,6 +13,7 @@ import {
 import type { CatalogProduct } from '../catalog'
 import { getStoreSettings } from '../settings'
 import { formatNaira, STORE_CLAIMS } from '../lib/storeConfig'
+import { CategoryIcon } from './categoryIcons'
 import type { CartItem, WigCustomOptions } from '../types'
 import {
   getWigCustomizationUnitPrice,
@@ -90,7 +91,9 @@ export function ProductPage({ product, related, saved, wishlist, onSave, onAdd }
 
           <div className="sf-buy">
             <p className="sf-buy__crumb">
-              Piece View <span>/</span> {product.category || 'Collection'}
+              Piece View <span>/</span>{' '}
+              <CategoryIcon name={product.category} size={12} />
+              {product.category || 'Collection'}
             </p>
             <h1>{product.name}</h1>
 
@@ -275,7 +278,14 @@ export function ProductPage({ product, related, saved, wishlist, onSave, onAdd }
                     {product.type && <li><span>Type: {product.type}</span></li>}
                     {product.texture && <li><span>Texture: {product.texture}</span></li>}
                     {product.length && <li><span>Length: {product.length}</span></li>}
-                    {product.category && <li><span>Collection: {product.category}</span></li>}
+                    {product.category && (
+                      <li>
+                        <span>
+                          <CategoryIcon name={product.category} size={12} /> Collection:{' '}
+                          {product.category}
+                        </span>
+                      </li>
+                    )}
                     <li>
                       <span>Shipped from our Lagos studio, prepared and checked before dispatch.</span>
                     </li>

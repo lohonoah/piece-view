@@ -75,11 +75,21 @@ Routing is now: `passwordResetRoute` → `AuthDialog` · `/admin` → admin gate
 - The customer overview is no longer four counters: it now carries a **Recent orders** panel (order id, piece count, payment method, total, colour-coded status pill, all linking through to My orders) and a **Keep going** shortcuts panel (track an order, manage addresses, continue shopping).
 - Production build clean: CSS 219.60 kB (gzip 38.01 kB), main 401.94 kB. Package renamed `new-folder` → `piece-view` in `package.json` and `package-lock.json`.
 
+### Category icons, richer account overview, password reveal fix (9 December 2026)
+
+- New `src/storefront/categoryIcons.tsx`: a keyword-mapped `CategoryIcon` (`bundle`, `wig`, `closure`, `frontal`, `extension`, `synthetic`, `care`, `texture`, `accessor`, `instal`) built with `createElement` so the lucide component keeps a stable identity. Categories an admin invents later still resolve, falling back to `Sparkles`.
+- Shop filter chips now carry an icon on every pill (muted mauve, switching to blush when active); the product breadcrumb and the "Collection" row in the details accordion show the same mark.
+- Footer Shop column gained icons, and its links now deep-link the filter: `#/shop?c=<category>`. `StoreRoutes` reads that with a module-level `categoryFromHash()` and a `hashchange` listener (no setState-in-effect), and `ShopPage` has a category-aware empty state.
+- Account overview: each summary card has a leading icon, `Keep going` rows now have leading icons plus a quieter trailing chevron, and a full-width **Shop by category** panel (`.cx-cats`) lists every live catalogue category with its icon, linking straight into the filtered shop.
+- Password reveal: the reset/new-password fields were still text `Hide`/`Show` inside a 34px circle, which is what overflowed the input. All four fields now use `Eye`/`EyeOff` with `aria-label`/`title`; `.sf-auth__eye` is a fixed 34px circle with `z-index: 2`, the input reserves 52px of right padding, and Edge/WebKit's native reveal control (`::-ms-reveal`, `::-webkit-credentials-auto-fill-button`) is hidden so only one eye ever shows.
+- Verified: `tsc -b` exit 0, oxlint 0 warnings / 0 errors, vitest 15/15, production build clean (CSS 225.31 kB / 38.74 kB gzip).
+
 ### Next steps (resume here)
 
-1. **Visual pass** — the browser bridge is still unavailable, so nothing has been screenshotted. Open `npm run dev` and check landing, shop, PDP, cart, auth dialog, checkout, then `#/dashboard/*` and `/admin` at phone, tablet and desktop widths.
+1. **Visual pass** — open `npm run dev` and check landing, shop, PDP, cart, auth dialog (all three modes, both password fields), checkout, then `#/dashboard/*` and `/admin` at phone, tablet and desktop widths.
 2. Confirm the new console rules did not leave stale styling on any legacy screen: `AdminOrders`, `AdminCatalog`, `MarketingAdmin`, `Analytics`, `TrackingPage` were restyled by selector only, never by markup, so they are the most likely place for a spacing regression.
 3. The duplicate `supabase/paystack-payments.sql` is byte-identical to `supabase/migrations/20261120120000_paystack_payments.sql`, but `README.md` names the root script in its documented install order — so it is deliberately kept. Deleting it means editing those README instructions in the same commit.
+4. The wig-customization migration (`20261202120000_wig_customization_checkout.sql`) still has to be applied to the linked Supabase project with `supabase db push`.
 
 ### Notes for the next session
 
@@ -87,6 +97,8 @@ Routing is now: `passwordResetRoute` → `AuthDialog` · `/admin` → admin gate
 - `sf-*` is a fresh namespace; never reuse old class names (`landing`, `hero`, `customer-*`) in the new components or the minified legacy rules will fight them.
 - The legacy admin palette lives in `--admin-*` custom properties on `.admin-page`; console.css re-declares them on `.cx-admin` so old admin rules inherit brand colours. Keep that block when editing.
 - `SHIPPING_FEE_NGN` is now read by `CartPage`, `StaticPage`, `ProductPage` and `CheckoutPage`. Change the constant, not the copy.
+- Category icons live in one place (`storefront/categoryIcons.tsx`). Add a keyword rule there instead of importing a lucide icon at each call site; the rule list is ordered, so put narrow patterns above broad ones (`instal` before `wig`).
+- Shop category deep links are `#/shop?c=<url-encoded category>`; any new surface should use that shape so `StoreRoutes` picks it up through `hashchange`.
 
 ## Product direction
 

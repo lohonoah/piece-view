@@ -1,6 +1,7 @@
 import { Search } from 'lucide-react'
 import type { CatalogProduct } from '../catalog'
 import { PRODUCT_CATEGORIES } from '../catalog'
+import { CategoryIcon } from './categoryIcons'
 import { ProductCard, ProductSkeletons } from './ProductCard'
 import { navigate } from './routing'
 
@@ -67,6 +68,7 @@ export function ShopPage({
             aria-pressed={category === 'All'}
             onClick={() => onCategory('All')}
           >
+            <CategoryIcon name="All" />
             All pieces
           </button>
           {availableCategories.map(option => (
@@ -77,6 +79,7 @@ export function ShopPage({
               aria-pressed={category === option}
               onClick={() => onCategory(option)}
             >
+              <CategoryIcon name={option} />
               {option}
             </button>
           ))}
@@ -140,7 +143,9 @@ export function ShopPage({
           </div>
         ) : (
           <div className="sf-empty">
-            <h2>Nothing matches that search</h2>
+            <h2>
+              {category === 'All' ? 'Nothing matches that search' : `Nothing in ${category} yet`}
+            </h2>
             <p>Try a shorter search term, or browse every piece in the collection.</p>
             <button
               type="button"

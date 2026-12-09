@@ -1348,12 +1348,25 @@
 }
 
 .sf-footer__col button {
-  display: block;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   padding: 5px 0;
   font-size: 13px;
   color: rgba(255, 255, 255, 0.7);
   text-align: left;
   transition: color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.sf-footer__col button svg {
+  flex: none;
+  color: var(--blush);
+  opacity: 0.66;
+  transition: opacity var(--dur) var(--ease);
+}
+
+.sf-footer__col button:hover svg {
+  opacity: 1;
 }
 
 .sf-footer__col button:hover {
@@ -1579,7 +1592,10 @@
 
 .sf-chips button {
   flex: 0 0 auto;
-  padding: 9px 16px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 16px 9px 13px;
   border: 1px solid var(--line);
   border-radius: var(--r-pill);
   background: var(--surface);
@@ -1590,6 +1606,16 @@
   white-space: nowrap;
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
     color var(--dur) var(--ease);
+}
+
+.sf-chips button svg {
+  flex: none;
+  color: var(--mauve);
+  transition: color var(--dur) var(--ease);
+}
+
+.sf-chips button.is-active svg {
+  color: var(--blush);
 }
 
 .sf-chips button:hover {

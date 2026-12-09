@@ -19,6 +19,7 @@ import { searchAccountActivity } from './accountSearch'
 import './StoreAnimations.css'
 import { supabase } from './lib/supabase'
 import { AuthDialog, type AuthMode } from './storefront/AuthDialog'
+import { CategoryIcon } from './storefront/categoryIcons'
 import { StoreRoutes } from './storefront/StoreRoutes'
 import './styles/theme.css'
 import './storefront/storefront.css'
@@ -347,7 +348,7 @@ function App(){
   return <div className="app-shell cx-shell">
     <aside id="customer-navigation" className={`sidebar ${menuOpen?'open':''}`}><button type="button" className="mobile-close" aria-label="Close customer navigation" onClick={()=>setMenuOpen(false)}><X size={20}/></button><button className="brand" onClick={()=>go('overview')}><BrandMark /><strong>PIECE VIEW</strong></button><nav><p>My Piece View</p><button className={route==='overview'?'active':''} onClick={()=>go('overview')}><LayoutDashboard/>Overview</button><button className={route==='orders'?'active':''} onClick={()=>go('orders')}><ShoppingBag/>My orders</button><button className={route==='tracking'?'active':''} onClick={()=>go('tracking')}><Package size={18}/>Track order</button><button className={route==='wishlist'?'active':''} onClick={()=>go('wishlist')}><Heart size={18}/>Wishlist</button><button className={route==='addresses'?'active':''} onClick={()=>go('addresses')}><MapPin size={18}/>Saved addresses</button><p>Account</p><button className={route==='account'?'active':''} onClick={()=>go('account')}><Settings/>My account</button><button className={route==='settings'?'active':''} onClick={()=>go('settings')}><SlidersHorizontal size={18}/>Preferences</button><button className={route==='support'?'active':''} onClick={()=>navigate('#/support')}><CircleHelp/>Support</button><button className={route==='returns'?'active':''} onClick={()=>navigate('#/returns')}><RotateCcw size={18}/>Returns</button>{isAdmin&&<button className={hash==='#/admin'?'active':''} onClick={()=>navigate('#/admin')}><Shield size={18}/>Admin panel</button>}</nav><div className="sidebar-footer"><div className="profile-avatar">{signedIn&&currentUser?(currentUser.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2).toUpperCase()):'?'}</div><div><strong>{signedIn&&currentUser?currentUser.name:'Guest user'}</strong><span>{signedIn&&currentUser?currentUser.email:'Not signed in'}</span></div><button onClick={async()=>{if(signedIn&&supabase){await supabase.auth.signOut();setNotice('Signed out')}else setAuthOpen(true)}}>{signedIn?<LogOut/>:<ChevronRight/>}</button></div></aside>{menuOpen&&<button type="button" className="menu-backdrop" aria-label="Close customer navigation" onClick={()=>setMenuOpen(false)}/>}<main className="dashboard-main"><header className="topbar"><button type="button" className="menu-button" aria-label="Open customer navigation" aria-expanded={menuOpen} aria-controls="customer-navigation" onClick={()=>setMenuOpen(true)}><Menu/></button><label className="search"><Search/><input value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search account activity..."/></label><div className="top-actions"><div className="notification-wrap"><button className="icon-button" aria-label="Notifications" aria-expanded={notificationsOpen} onClick={()=>setNotificationsOpen(open=>!open)}><Bell/>{notifications.some(item=>!item.read)&&<span className="notification-dot"/>}</button>{notificationsOpen&&<section className="notification-panel" role="dialog" aria-label="Customer notifications"><header><h2>Notifications</h2><button onClick={()=>{const read=notifications.map(item=>({...item,read:true}));setNotifications(read);localStorage.setItem('pieceview_notifications',JSON.stringify(read));setNotificationsOpen(false)}}>Mark all read</button></header><div>{notifications.length?notifications.map(item=><button className={`notification-row ${item.read?'read':''}`} key={item.id} onClick={()=>{const read=notifications.map(row=>row.id===item.id?{...row,read:true}:row);setNotifications(read);localStorage.setItem('pieceview_notifications',JSON.stringify(read));if(item.route)navigate(item.route);setNotificationsOpen(false)}}><span className="notification-symbol">{item.type==='order'?'₦':item.type==='address'?'⌖':item.type==='verification'?'✓':'•'}</span><div><strong>{item.title}</strong><p>{item.message}</p><time>{item.time}</time></div></button>):<p className="notification-empty">No new activity yet.</p>}</div></section>}</div><button className="landing-return" onClick={()=>navigate('#/')} >Storefront</button><button className="signin-button" onClick={()=>signedIn?setNotice('Account menu opened'):setAuthOpen(true)}>{signedIn?'My account':'Sign in'}</button></div></header>
       <div className="dashboard-content">{query.trim()?<AccountSearchResults query={query} results={accountSearchResults} onOpen={openAccountSearchResult}/>:<><div className="page-heading"><div><p className="eyebrow">PIECE VIEW / {routeTitle[route]?.toUpperCase()}</p><h1>{routeTitle[route]}</h1></div></div>
-        {route==='overview'&&<CustomerOverview user={currentUser} cartCount={cart.length} wishlistCount={wishlist.length} orderCount={orders.length} orders={orders} go={go}/>}
+        {route==='overview'&&<CustomerOverview user={currentUser} cartCount={cart.length} wishlistCount={wishlist.length} orderCount={orders.length} orders={orders} products={catalogProducts} go={go}/>}
         {route==='orders'&&<MyOrders items={orders}/>}
         {route==='tracking'&&<TrackingPage orders={orders}/>}
         {route==='wishlist'&&<WishlistDashboard wishlist={wishlist} setWishlist={setWishlist} cart={cart} setCart={setCart} setNotice={setNotice} products={catalogProducts}/>}
@@ -369,14 +370,15 @@ function AccountSearchResults({query,results,onOpen}:{query:string,results:Retur
 }
 
 
-function CustomerOverview({user,cartCount,wishlistCount,orderCount,orders,go}:{user:{name:string,email:string}|null,cartCount:number,wishlistCount:number,orderCount:number,orders:any[],go:(s:string)=>void}){
+function CustomerOverview({user,cartCount,wishlistCount,orderCount,orders,products,go}:{user:{name:string,email:string}|null,cartCount:number,wishlistCount:number,orderCount:number,orders:any[],products:CatalogProduct[],go:(s:string)=>void}){
   const recent=orders.slice(0,3)
+  const categories=Array.from(new Set(products.filter(product=>product.active!==false&&product.category).map(product=>String(product.category)))).slice(0,10)
   return <>
     <section className="customer-summary">
-      <article><span>Welcome back</span><strong>{user?.name||'Guest customer'}</strong><small>{user?.email||'Sign in to manage your account'}</small></article>
-      <article><span>Cart items</span><strong>{cartCount}</strong><button onClick={()=>navigate('#/cart')}>View cart</button></article>
-      <article><span>Wishlist</span><strong>{wishlistCount}</strong><button onClick={()=>go('wishlist')}>View wishlist</button></article>
-      <article><span>Orders</span><strong>{orderCount}</strong><button onClick={()=>go('orders')}>View orders</button></article>
+      <article><span><UserRound size={13} aria-hidden/>Welcome back</span><strong>{user?.name||'Guest customer'}</strong><small>{user?.email||'Sign in to manage your account'}</small></article> 
+      <article><span><ShoppingBag size={13} aria-hidden/>Cart items</span><strong>{cartCount}</strong><button onClick={()=>navigate('#/cart')}>View cart</button></article>
+      <article><span><Heart size={13} aria-hidden/>Wishlist</span><strong>{wishlistCount}</strong><button onClick={()=>go('wishlist')}>View wishlist</button></article>
+      <article><span><Package size={13} aria-hidden/>Orders</span><strong>{orderCount}</strong><button onClick={()=>go('orders')}>View orders</button></article>
     </section>
     <section className="cx-overview">
       <article className="cx-panel">
@@ -397,11 +399,18 @@ function CustomerOverview({user,cartCount,wishlistCount,orderCount,orders,go}:{u
       <article className="cx-panel">
         <header className="cx-panel__head"><div><p className="cx-panel__eyebrow">Shortcuts</p><h2>Keep going</h2></div></header>
         <div className="cx-links">
-          <button type="button" onClick={()=>go('tracking')}>Track an order<ChevronRight size={16}/></button>
-          <button type="button" onClick={()=>go('addresses')}>Manage saved addresses<ChevronRight size={16}/></button>
-          <button type="button" onClick={()=>navigate('#/shop')}>Continue shopping<ChevronRight size={16}/></button>
+          <button type="button" onClick={()=>go('tracking')}><Package size={15}/><span>Track an order</span><ChevronRight size={16} className="cx-links__go"/></button>
+          <button type="button" onClick={()=>go('addresses')}><MapPin size={15}/><span>Manage saved addresses</span><ChevronRight size={16} className="cx-links__go"/></button>
+          <button type="button" onClick={()=>navigate('#/shop')}><ShoppingBag size={15}/><span>Continue shopping</span><ChevronRight size={16} className="cx-links__go"/></button>
         </div>
       </article>
+      {categories.length>0&&<article className="cx-panel cx-panel--wide">
+        <header className="cx-panel__head">
+          <div><p className="cx-panel__eyebrow">The collection</p><h2>Shop by category</h2></div>
+          <button type="button" onClick={()=>navigate('#/shop')}>All pieces<ChevronRight size={14}/></button>
+        </header>
+        <div className="cx-cats">{categories.map(name=><button type="button" key={name} onClick={()=>navigate('#/shop?c='+encodeURIComponent(name))}><span className="cx-cats__icon"><CategoryIcon name={name} size={15}/></span><span>{name}</span></button>)}</div>
+      </article>}
     </section>
   </>
 }

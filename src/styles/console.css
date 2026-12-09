@@ -387,11 +387,21 @@
 
 .cx-shell .customer-summary article > span,
 .cx-shell .customer-order-summary article > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 600;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+}
+
+.cx-shell .customer-summary article > span svg,
+.cx-shell .customer-order-summary article > span svg {
+  flex: none;
+  color: var(--mauve);
+  opacity: 0.9;
 }
 
 .cx-shell .customer-summary article > strong,
@@ -439,6 +449,7 @@
 }
 
 .cx-shell .customer-summary article:first-child > span { color: rgba(255, 255, 255, 0.55); }
+.cx-shell .customer-summary article:first-child > span svg { color: var(--blush); opacity: 1; }
 .cx-shell .customer-summary article:first-child > strong { color: #fff; font-size: 26px; }
 .cx-shell .customer-summary article:first-child > small { color: rgba(255, 255, 255, 0.6); }
 
@@ -577,8 +588,7 @@
 .cx-links button {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
   padding: 14px 16px;
   border: 1px solid var(--line);
@@ -590,6 +600,8 @@
   transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease), transform var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 
+.cx-links button > span { flex: 1; min-width: 0; }
+
 .cx-links button:hover {
   border-color: var(--mauve);
   background: var(--blush-soft);
@@ -598,6 +610,59 @@
 }
 
 .cx-links svg { flex: none; color: var(--mauve); }
+
+.cx-links__go { opacity: 0.5; transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease); }
+
+.cx-links button:hover .cx-links__go { opacity: 1; transform: translateX(2px); }
+
+.cx-panel--wide { grid-column: 1 / -1; }
+
+.cx-cats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+  gap: 10px;
+}
+
+.cx-cats button {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--paper);
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--ink-2);
+  transition: border-color var(--dur) var(--ease), background var(--dur) var(--ease),
+    color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.cx-cats button:hover {
+  border-color: var(--mauve);
+  background: var(--blush-soft);
+  color: var(--plum);
+  transform: translateY(-1px);
+}
+
+.cx-cats__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-pill);
+  background: var(--blush-soft);
+  color: var(--mauve-deep);
+  transition: background var(--dur) var(--ease), color var(--dur) var(--ease);
+}
+
+.cx-cats button:hover .cx-cats__icon {
+  background: var(--plum);
+  color: var(--blush);
+}
 
 /* ----------------------------------------------------------- table cards -- */
 .cx-shell .admin-table {

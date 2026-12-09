@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { RefreshCcw, ShieldCheck, Truck, X } from 'lucide-react'
+import { Eye, EyeOff, RefreshCcw, ShieldCheck, Truck, X } from 'lucide-react'
 import { BrandMark } from '../BrandMark'
 
 export type AuthMode = 'login' | 'signup' | 'forgot' | 'reset'
@@ -155,9 +155,11 @@ export function AuthDialog({
                   type="button"
                   className="sf-auth__eye"
                   aria-pressed={showPassword}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
                   onClick={() => setShowPassword(value => !value)}
                 >
-                  {showPassword ? 'Hide' : 'Show'}
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
               {signup && (
@@ -193,9 +195,11 @@ export function AuthDialog({
                     type="button"
                     className="sf-auth__eye"
                     aria-pressed={showConfirm}
+                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                    title={showConfirm ? 'Hide password' : 'Show password'}
                     onClick={() => setShowConfirm(value => !value)}
                   >
-                    {showConfirm ? 'Hide' : 'Show'}
+                    {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
                 {confirmPassword && (
@@ -225,9 +229,11 @@ export function AuthDialog({
                     type="button"
                     className="sf-auth__eye"
                     aria-pressed={showPassword}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    title={showPassword ? 'Hide password' : 'Show password'}
                     onClick={() => setShowPassword(value => !value)}
                   >
-                    {showPassword ? 'Hide' : 'Show'}
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
                 <span className="sf-auth__hint" aria-live="polite">
@@ -248,9 +254,11 @@ export function AuthDialog({
                     type="button"
                     className="sf-auth__eye"
                     aria-pressed={showConfirm}
+                    aria-label={showConfirm ? 'Hide password' : 'Show password'}
+                    title={showConfirm ? 'Hide password' : 'Show password'}
                     onClick={() => setShowConfirm(value => !value)}
                   >
-                    {showConfirm ? 'Hide' : 'Show'}
+                    {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
                 {confirmPassword && (
