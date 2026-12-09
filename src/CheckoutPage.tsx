@@ -158,6 +158,12 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
         setSubmitting(false)
         return setNotice(paymentData?.error || paymentError?.message || 'Could not start online payment. Your cart is still saved.')
       }
+      // The redirect target comes from the payment provider, so pin it to Paystack
+      // rather than trusting whatever URL the response happens to carry.
+      if (!isPaystackCheckoutUrl(paymentData.authorization_url)) {
+        setSubmitting(false)
+        return setNotice('The payment provider returned an unexpected address, so checkout was stopped. Please try again.')
+      }
       clearCheckoutAttemptToken(sessionStorage, clientOrderToken)
       window.location.assign(paymentData.authorization_url)
       return
@@ -313,6 +319,17 @@ function getPaymentReference(route: string) {
   const params = new URLSearchParams(query)
   const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '')
   return params.get('reference') || params.get('trxref') || hashParams.get('reference') || hashParams.get('trxref')
+}
+
+/** Only Paystack's own hosted checkout may receive the customer. */
+function isPaystackCheckoutUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && (url.hostname === 'paystack.com' || url.hostname.endsWith('.paystack.com'))
+  } catch {
+    return false
+  }
 }
 
 async function retryablePaystackInitialization(error: unknown): Promise<boolean> {

@@ -147,8 +147,19 @@ Routing is now: `passwordResetRoute` → `AuthDialog` · `/admin` → admin gate
 - Vercel production deployment is Ready at <https://piece-view.vercel.app>.
 - Deployment inspection URL: <https://vercel.com/lohonoahs-projects/piece-view/3G3CugLxi5XvqBwoFEgty9HuiVTE>
 
+## Security hardening (9 December 2026)
+
+Audit of the live deployment, then four changes:
+
+- **Response headers** in `vercel.json`: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Permissions-Policy`, a strict CSP, and immutable caching for `/assets/*`. The CSP pins the inline JSON-LD block by SHA-256, so editing that block in `index.html` also means updating the hash in `vercel.json`.
+- **Checkout redirect pinning**: `isPaystackCheckoutUrl()` in `CheckoutPage.tsx` refuses anything that is not an `https` `paystack.com` host before navigating.
+- **Newsletter consent**: `20261209150000_harden_newsletter_resubscribe.sql` stops an anonymous subscribe call from clearing `unsubscribed_at`, so a stranger cannot re-opt-in an address that opted out.
+- Verified clean: `npm audit` 0 vulnerabilities, no tracked secrets or `.env` files, every table has RLS, every `security definer` function pins `search_path`, tracking and receipts are scoped to `auth.uid()`, role changes are trigger-guarded, and the admin role is re-checked server-side in the Edge Functions.
+
+Remaining, backend-side only: Supabase email-confirmation and rate-limit settings live in the dashboard, and the newsletter flow has no double opt-in yet.
+
 ## Pending / next checks
 
-- Paystack account verification is still pending. The integration, database migration, and Edge Functions are implemented; add test keys and deploy the Paystack functions after approval or for staging tests.
-- Test and push current commit to `master` to trigger Vercel deployment.
+- Register the Paystack **live** webhook (`charge.success`, `charge.failed`) and place one low-value live order, then refund it.
+- Re-enable L3 in Qoder Security settings if the scanner should run on future pushes.
 - On a phone, refresh the production app and confirm the sign-up dialog scrolls with the keyboard open, the customer header shows the signed-in state, and the admin drawer navigation accepts taps.
