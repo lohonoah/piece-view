@@ -2100,6 +2100,7 @@
 
 .cx-checkout .payment-badge-pill,
 .cx-checkout .paystack-test-pill {
+  margin-left: auto;
   padding: 4px 10px;
   border-radius: var(--r-pill);
   background: var(--blush-soft);
@@ -2108,6 +2109,12 @@
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
+}
+
+/* Live deployments show a secure badge, so it must not borrow the test-mode tint. */
+.cx-checkout .payment-badge-pill:not(.paystack-test-pill) {
+  background: rgba(63, 122, 87, 0.14);
+  color: var(--ok);
 }
 
 .cx-checkout .bank-account-card {

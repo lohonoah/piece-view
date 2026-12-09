@@ -84,6 +84,15 @@ Routing is now: `passwordResetRoute` → `AuthDialog` · `/admin` → admin gate
 - Password reveal: the reset/new-password fields were still text `Hide`/`Show` inside a 34px circle, which is what overflowed the input. All four fields now use `Eye`/`EyeOff` with `aria-label`/`title`; `.sf-auth__eye` is a fixed 34px circle with `z-index: 2`, the input reserves 52px of right padding, and Edge/WebKit's native reveal control (`::-ms-reveal`, `::-webkit-credentials-auto-fill-button`) is hidden so only one eye ever shows.
 - Verified: `tsc -b` exit 0, oxlint 0 warnings / 0 errors, vitest 15/15, production build clean (CSS 225.31 kB / 38.74 kB gzip).
 
+### Paystack live-mode switch (9 December 2026)
+
+- The integration is no longer test-only. The Edge Functions now resolve a mode: `PAYSTACK_MODE` (`test` by default) must agree with the secret key prefix — `sk_test_` for test, `sk_live_` for live — and every function refuses to run on a mismatch. `_shared/paystack.ts` exposes `getPaystackMode()` and `getPaystackSecretKey()`; `getPaystackTestSecretKey()` is gone.
+- `paystack-initialize` catches the key error after claiming the reference, releases the reserved stock through `settle_paystack_order` and returns 503 with a retryable flag, so a misconfigured mode cannot strand inventory.
+- `isValidWebhookSignature` accepts the legacy `x-paystack-signature` header for both modes (it was hard-coded to `sk_test_`), still preferring the timestamped `Paystack-Signature` when `PAYSTACK_WEBHOOK_SECRET` is set.
+- Frontend: `isPaystackTestModeEnabled` became `isPaystackCheckoutEnabled` (enabled flag + a recognised `test`/`live` mode, anything else stays off) plus `paystackMode()` for labelling. Checkout shows `TEST MODE` only in test; live shows a green `SECURE` badge and a live-appropriate hint, and the submit button reads “Continue to secure payment”.
+- Docs updated: `supabase/functions/README.md` now carries the five-step go-live checklist, `README.md` describes the two-sided gating, `.env.example` notes that `VITE_PAYSTACK_MODE` must match the Supabase secret.
+- Not done from here: the live secret, the live webhook URL and the Vercel env change all require your accounts. `supabase db push` for `20261202120000_wig_customization_checkout.sql` is still outstanding.
+
 ### Next steps (resume here)
 
 1. **Visual pass** — open `npm run dev` and check landing, shop, PDP, cart, auth dialog (all three modes, both password fields), checkout, then `#/dashboard/*` and `/admin` at phone, tablet and desktop widths.

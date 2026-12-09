@@ -8,15 +8,35 @@ export function serviceClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-export function getPaystackTestSecretKey() {
-  const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
-  if (!secret) throw new Error('Paystack test secret key is not configured.')
-  if (!secret.startsWith('sk_test_')) throw new Error('Test mode only accepts a Paystack test secret key.')
-  return secret
+export type PaystackMode = 'test' | 'live'
+
+/**
+ * The keys decide which Paystack account is charged. `PAYSTACK_MODE` must be set
+ * deliberately next to the key, so a live key can never be used by accident while
+ * the deployment still believes it is testing.
+ */
+export function getPaystackMode(): PaystackMode {
+  const mode = (Deno.env.get('PAYSTACK_MODE') || 'test').trim().toLowerCase()
+  return mode === 'live' ? 'live' : 'test'
+}
+
+export function getPaystackSecretKey(): { secret: string; mode: PaystackMode } {
+  const mode = getPaystackMode()
+  const secret = Deno.env.get('PAYSTACK_SECRET_KEY')?.trim()
+  if (!secret) throw new Error('Paystack secret key is not configured.')
+  const prefix = mode === 'live' ? 'sk_live_' : 'sk_test_'
+  if (!secret.startsWith(prefix)) {
+    throw new Error(
+      mode === 'live'
+        ? 'Live mode requires a Paystack live secret key.'
+        : 'Test mode only accepts a Paystack test secret key.',
+    )
+  }
+  return { secret, mode }
 }
 
 export async function verifyPaystackTransaction(reference: string) {
-  const secret = getPaystackTestSecretKey()
+  const { secret } = getPaystackSecretKey()
   const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${secret}`, 'Cache-Control': 'no-cache' },
   })
@@ -59,7 +79,7 @@ export async function isValidWebhookSignature(rawBody: string, headers: Headers)
     return await signaturesMatch(signatures, `${timestampText}.${rawBody}`, signingSecret)
   }
 
-  if (legacySignature && secretKey?.startsWith('sk_test_')) return await signaturesMatch([legacySignature], rawBody, secretKey)
+  if (legacySignature && secretKey) return await signaturesMatch([legacySignature], rawBody, secretKey)
   return false
 }
 

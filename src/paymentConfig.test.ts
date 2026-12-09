@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { isPaystackTestModeEnabled } from './lib/paymentConfig'
+import { isPaystackCheckoutEnabled, paystackMode } from './lib/paymentConfig'
 
-describe('Paystack test-mode configuration', () => {
-  it('only enables checkout when explicitly enabled in test mode', () => {
-    expect(isPaystackTestModeEnabled('true', 'test')).toBe(true)
-    expect(isPaystackTestModeEnabled('false', 'test')).toBe(false)
-    expect(isPaystackTestModeEnabled('true', 'live')).toBe(false)
-    expect(isPaystackTestModeEnabled(undefined, 'test')).toBe(false)
+describe('Paystack checkout configuration', () => {
+  it('only enables checkout for an explicit mode and enabled flag', () => {
+    expect(isPaystackCheckoutEnabled('true', 'test')).toBe(true)
+    expect(isPaystackCheckoutEnabled('true', 'live')).toBe(true)
+    expect(isPaystackCheckoutEnabled('false', 'live')).toBe(false)
+    expect(isPaystackCheckoutEnabled('true', undefined)).toBe(false)
+    expect(isPaystackCheckoutEnabled('true', 'production')).toBe(false)
+    expect(isPaystackCheckoutEnabled(undefined, 'test')).toBe(false)
+  })
+
+  it('treats anything that is not live as test for labelling', () => {
+    expect(paystackMode('live')).toBe('live')
+    expect(paystackMode('test')).toBe('test')
+    expect(paystackMode(undefined)).toBe('test')
   })
 })

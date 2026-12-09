@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
 import { supabase } from './lib/supabase'
 import type { CatalogProduct } from './catalog'
-import { bankTransferConfig, bankTransferIsConfigured, isPaystackTestModeEnabled } from './lib/paymentConfig'
+import { bankTransferConfig, bankTransferIsConfigured, isPaystackCheckoutEnabled, paystackMode } from './lib/paymentConfig'
 import type { PaymentMethod } from './types'
 import type { CartItem } from './types'
 import { clearCheckoutAttemptToken, createCheckoutFingerprint, getCheckoutAttemptToken, getUnavailableCartItems } from './commerce'
@@ -10,7 +10,8 @@ import { getCartItemKey, getWigCustomizationUnitPrice } from './wigCustomization
 import { SHIPPING_FEE_NGN } from './lib/storeConfig'
 import './CheckoutPage.css'
 
-const paystackEnabled = isPaystackTestModeEnabled(import.meta.env.VITE_PAYSTACK_ENABLED, import.meta.env.VITE_PAYSTACK_MODE)
+const paystackEnabled = isPaystackCheckoutEnabled(import.meta.env.VITE_PAYSTACK_ENABLED, import.meta.env.VITE_PAYSTACK_MODE)
+const paystackIsTest = paystackMode(import.meta.env.VITE_PAYSTACK_MODE) === 'test'
 
 type CheckoutProps = {
   cart: CartItem[]
@@ -278,11 +279,11 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
         {paystackEnabled && <label className={`checkout-payment-option ${payment === 'Paystack' ? 'selected' : ''}`}>
           <input type="radio" name="payment" checked={payment === 'Paystack'} onChange={() => setPayment('Paystack')} />
           <span className="checkout-payment-option-copy"><strong>Pay securely with Paystack</strong><small>Continue to Paystack’s hosted checkout.</small></span>
-          <small className="payment-badge-pill paystack-test-pill">TEST MODE</small>
+          <small className={`payment-badge-pill${paystackIsTest ? ' paystack-test-pill' : ''}`}>{paystackIsTest ? 'TEST MODE' : 'SECURE'}</small>
         </label>}
-        {paystackEnabled && payment === 'Paystack' && <p className="checkout-payment-hint">Test mode only: no real payment will be taken. You’ll be redirected to Paystack’s test checkout.</p>}
+        {paystackEnabled && payment === 'Paystack' && <p className="checkout-payment-hint">{paystackIsTest ? 'Test mode only: no real payment will be taken. You’ll be redirected to Paystack’s test checkout.' : 'You’ll be redirected to Paystack’s secure checkout to complete payment. Your card details never touch our servers.'}</p>}
       </fieldset>
-      <button className="checkout-submit-button" type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to test payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
+      <button className="checkout-submit-button" type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to secure payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
     </form>
     <aside className="cart-summary checkout-summary">
       <p className="landing-eyebrow">YOUR SELECTION</p>

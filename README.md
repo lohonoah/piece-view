@@ -14,7 +14,7 @@ The checked-in SQL is an incremental schema for the existing Piece View Supabase
 
 The `20261202120000_wig_customization_checkout.sql` migration persists wig options and validates the 210% density surcharge in the order function. Apply it before enabling customized wig checkout.
 
-Before enabling Direct Bank Transfer, set `VITE_PIECE_VIEW_BANK_NAME`, `VITE_PIECE_VIEW_ACCOUNT_NUMBER`, and `VITE_PIECE_VIEW_ACCOUNT_NAME` to the verified business account in both local and Vercel environments. The checkout will disable Bank Transfer until all three values are configured. Paystack is gated by both `VITE_PAYSTACK_MODE=test` and `VITE_PAYSTACK_ENABLED=true`; the checked-in default keeps it disabled. The current Vercel production frontend is explicitly enabled in test mode for checkout testing. The backend rejects live secret keys while test mode is active.
+Before enabling Direct Bank Transfer, set `VITE_PIECE_VIEW_BANK_NAME`, `VITE_PIECE_VIEW_ACCOUNT_NUMBER`, and `VITE_PIECE_VIEW_ACCOUNT_NAME` to the verified business account in both local and Vercel environments. The checkout will disable Bank Transfer until all three values are configured. Paystack is gated by `VITE_PAYSTACK_ENABLED=true` plus a recognised `VITE_PAYSTACK_MODE` (`test` or `live`); an unset or misspelled mode keeps it off. The Edge Functions read the matching `PAYSTACK_MODE` and refuse to run when the secret key prefix (`sk_test_` / `sk_live_`) disagrees with it, so switching modes is always a deliberate two-sided change.
 
 The order write security migration removes direct customer insert policies for orders and line items. Checkout continues through the `place_customer_order` database function, which calculates prices from the live catalog and reserves stock.
 

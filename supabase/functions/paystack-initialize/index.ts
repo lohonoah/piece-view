@@ -1,4 +1,4 @@
-import { serviceClient } from '../_shared/paystack.ts'
+import { getPaystackSecretKey, serviceClient } from '../_shared/paystack.ts'
 
 function corsHeaders(request: Request) {
   const siteUrl = (Deno.env.get('SITE_URL') || 'https://piece-view.vercel.app').replace(/\/$/, '')
@@ -27,8 +27,6 @@ Deno.serve(async request => {
   const publicId = typeof body.orderId === 'string' ? body.orderId : ''
   if (!/^PV-[0-9]{2}-[0-9]{6}$/.test(publicId)) return response(request, { error: 'Invalid order reference.' }, 400)
 
-  const paystackKey = Deno.env.get('PAYSTACK_SECRET_KEY')
-  const paystackTestKey = paystackKey?.startsWith('sk_test_') ? paystackKey : null
   const siteUrl = (Deno.env.get('SITE_URL') || 'https://piece-view.vercel.app').replace(/\/$/, '')
   const requestOrigin = request.headers.get('Origin') || ''
   const callbackOrigin = requestOrigin === 'http://localhost:5173' ? requestOrigin : siteUrl
@@ -53,23 +51,24 @@ Deno.serve(async request => {
     if (!claimedOrder) return response(request, { error: 'A payment attempt already exists for this order.' }, 409)
     pendingReference = reference
 
-    if (!paystackTestKey) {
+    let paystackKey = ''
+    try {
+      paystackKey = getPaystackSecretKey().secret
+    } catch (keyError) {
       const { error: settlementError } = await admin.rpc('settle_paystack_order', {
         p_reference: reference, p_succeeded: false, p_amount_kobo: 0, p_currency: 'NGN',
       })
       if (settlementError) throw new Error(settlementError.message)
       pendingReference = ''
       return response(request, {
-        error: paystackKey
-          ? 'Paystack test mode only accepts a test secret key. Your reserved stock has been released.'
-          : 'Paystack test key is not configured. Your reserved stock has been released.',
+        error: `${keyError instanceof Error ? keyError.message : 'Paystack is not configured.'} Your reserved stock has been released.`,
         retryable: true,
       }, 503)
     }
 
     const paymentResponse = await fetch('https://api.paystack.co/transaction/initialize', {
       method: 'POST',
-      headers: { Authorization: `Bearer ${paystackTestKey}`, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
+      headers: { Authorization: `Bearer ${paystackKey}`, 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' },
       body: JSON.stringify({
         email: order.customer_email,
         amount: String(Math.round(Number(order.total) * 100)),
