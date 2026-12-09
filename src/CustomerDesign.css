@@ -69,5 +69,6 @@
 .catalog-retry-notice{position:fixed;z-index:130;left:50%;bottom:16px;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border:1px solid #e6c6bd;border-radius:9px;background:#fff8f5;color:#75483f;box-shadow:0 8px 26px rgba(32,35,31,.14);font-size:12px;line-height:1.5}
 .catalog-retry-notice button{min-height:36px;padding:0 14px;border:0;border-radius:6px;background:#293027;color:#fff;font-size:11px;font-weight:700;flex-shrink:0}
 .cart-summary .cart-summary-total{font-size:14px;font-weight:750;border-top:1px solid #dfe1d9;padding-top:12px}
+.cart-custom-options{display:block;margin-top:5px;color:#777f72;font-size:10px;line-height:1.5}
 
 @media(max-width:480px){.catalog-retry-notice{align-items:flex-start;font-size:11px}.catalog-retry-notice button{min-height:40px}}

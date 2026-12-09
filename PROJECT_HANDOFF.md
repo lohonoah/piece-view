@@ -1,8 +1,92 @@
 # Piece View Project Handoff
 
-Last updated: 23 November 2026
+Last updated: 8 December 2026
 
 This file records the recent project decisions and shipped work so the next session can continue without retracing this chat.
+
+## IN PROGRESS — storefront rebuild ("editorial atelier")
+
+The whole customer-facing storefront was rebuilt from scratch behind a new `sf-*` class namespace. Admin and the signed-in dashboard were intentionally left on the legacy markup so they can be migrated safely afterwards.
+
+### Status
+
+- Done and wired: design tokens, store header + drawer, footer + newsletter, landing page, shop grid, product page, cart, wishlist, static pages (support / shipping / returns / privacy), new auth dialog, error boundary.
+- Verified: `npm run lint` → 0 warnings / 0 errors · `npm run test` → 15 passed · `npm run build` → clean (`index.css` 158.78 kB, main 397.51 kB).
+- Not verified: no browser screenshot pass yet (todo t8). Visual review of hero, marquee, PDP and cart on desktop + mobile is still outstanding.
+
+### New files
+
+| File | Purpose |
+| --- | --- |
+| `src/styles/theme.css` | Token system (Fraunces + Inter, paper/plum palette, spacing, radii, shadows, `.btn`, `.field`, `.pv-*`). Loaded last so it re-binds `--brand-*` for the legacy CSS. |
+| `src/lib/storeConfig.ts` | `SHIPPING_FEE_NGN` (2500), `NGN`, `formatNaira()`, `STORE_CLAIMS`. Single source of truth for the delivery fee. |
+| `src/storefront/storefront.css` | Shell, header, hero, marquee, sections, cards, textures, footer, shop toolbar, empty/static states, toast. |
+| `src/storefront/storefront-detail.css` | PDP, gallery, option cards, accordion, cart lines/summary, auth dialog. |
+| `src/storefront/routing.ts` | `navigate()`, `scrollToSection()`, `isLandingRoute()`. |
+| `src/storefront/StoreHeader.tsx` | Announcement bar, 3-zone header (nav / centred wordmark / actions), drawer rendered as a sibling so `backdrop-filter` cannot trap `position: fixed`. |
+| `src/storefront/SiteFooter.tsx` | Brand column, shop/help links, newsletter RPC, socials, legal row. |
+| `src/storefront/ProductCard.tsx` | 4:5 media card, hover CTA, wishlist toggle, stock state. |
+| `src/storefront/LandingPage.tsx` | Hero (dynamic first product), marquee, `#collection` grid, `#story` plum section, hair guide, styling CTA. Content only — the shell lives in `StoreRoutes`. |
+| `src/storefront/HairGuideSection.tsx` | Four textures + five care essentials (`#hair-guide`, `#care-essentials`). |
+| `src/storefront/ProductPage.tsx` | Gallery, cap/density/lace option cards, qty, add-to-bag, wishlist, WhatsApp deep link, assurance list, 3-item accordion, related grid. |
+| `src/storefront/ShopPage.tsx` | Shop head, category chips, search, sort, count, empty/error states. |
+| `src/storefront/CartPage.tsx` | Cart lines with variant keys, qty sync against stock, stock warning, sticky summary. |
+| `src/storefront/WishlistPage.tsx` | Saved pieces grid + empty state. |
+| `src/storefront/StaticPage.tsx` | Support / shipping / returns / privacy copy, using `SHIPPING_FEE_NGN` and the WhatsApp number. |
+| `src/storefront/AuthDialog.tsx` | Login / signup / forgot / reset dialog on `.sf-auth*`. |
+| `src/storefront/cartActions.ts` | `PURCHASE_LIMIT`, `addToCart()`, `toggleWishlistItem()` — one implementation instead of three. |
+| `src/storefront/StoreRoutes.tsx` | Store shell + route switch; also renders `.sf-toast` with a 4.2 s auto-dismiss. |
+| `src/ErrorBoundary.tsx` | Render-crash guard mounted in `main.tsx`. |
+
+### `src/AppNew.tsx` after the rewrite (431 lines, was 1020)
+
+Deleted: `Landing`, `LandingFooter`, `CustomerCartRoute`, `ProductDetail`, `CustomerPage`, `CustomerStoreHeader`, `navigateToAbout`, `navigateToHairGuide`, `CatalogRetryNotice`, the `publicCustomerRoute` early return and `COPYRIGHT_YEAR`.
+
+Kept: all state, effects, auth submit logic, admin page, dashboard routes, `WishlistDashboard`, `AddressPage`, `AccountPage`, `PolicyPage`, `VerificationStatus`.
+
+Routing is now: `passwordResetRoute` → `AuthDialog` · `/admin` → admin gate · `#/dashboard/*` → dashboard shell · everything else → `<StoreRoutes>`.
+
+### Deliberate removals
+
+- All fabricated social proof: the 4.9/5 rating, the "42 verified reviews", the invented testimonials and the fake countdown were removed from the landing page and PDP. The PDP accordion now says reviews publish only after a verified, delivered order.
+- `galleryImages = [product.image]` fake multi-angle gallery (superseded by the single honest studio photo + a note offering extra daylight photos).
+- Dead `#/cart` block inside the old `CustomerPage`, unused `saveStoreSettings`/`promoCodes` usage, `CustomerStoreHeader.css` and `AuthCardBackground.css` imports.
+
+### Design polish pass (9 December 2026)
+
+- Added a masthead line to the hero (`No. 01 / The atelier edit` · `Lagos studio · Human hair, verified`) plus a rotated edge caption and an offset hairline arch echoing the photo frame.
+- Introduced `.sf-kicker` — a serif section numeral, tracked sans label and a hairline rule — used by every section and page header (01 shop the edit, 02 our promise, 03 find your finish, 04 the care edit, 05 personal styling).
+- Rebuilt the shop masthead as a two-column editorial header: oversized `Premium wigs *&* extensions` with an italic ampersand, lede set to the right.
+- Footer gained a colophon band — italic tagline over an oversized ghosted `Piece View` wordmark.
+- Header: navigation trimmed to five distinct items, active route state (`is-active` + `aria-current`) driven by the new `hash` prop, and a scroll-driven shadow via `animation-timeline` inside `@supports`.
+- Typography: `text-wrap: balance` on headings, `pretty` on paragraphs, tabular figures on prices, thin themed scrollbars.
+- Texture: 3% SVG grain overlay on `.sf-store` only, marquee separators became mauve diamonds, quote block got a hairline gutter rule.
+- Product cards and the PDP gallery gained an inset mat hairline; wishlist buttons stay visible on touch devices (`@media (hover: none)`).
+- Replaced the plain "Loading the collection…" text with shimmering skeleton cards (`ProductSkeletons`), keeping an `sr-only` live status.
+- Anchor targets now use `scroll-margin-top: 112px` so `scrollToSection` clears the sticky header.
+
+### Console pass — dashboard, admin and checkout (9 December 2026)
+
+- New `src/styles/console.css`, imported **last** in `AppNew.tsx`. It re-skins the legacy minified screens without editing them, using three scopes: `.cx-shell` (customer dashboard), `.cx-admin` (administrator) and `.cx-checkout` (checkout + payment return). Two-class descendant selectors give it the specificity to beat the old single-class rules.
+- Customer dashboard: plum rail with hairline nav groups, blush active marker and a profile block; sticky blurred topbar with pill search; Fraunces page titles followed by a hairline rule; stat cards where the first card is a plum panel; restyled order table, wishlist grid, address/account forms, empty states, help grid, policy pages, account search and toast.
+- Admin: re-bound the legacy `--admin-*` variables to the Piece View tokens on `.cx-admin`, which re-themes every existing admin rule at once; then the plum rail with icons on all ten tabs, header with serif title, stat cards, panels, tables, customer master/detail, private notes, settings, orders workspace, product catalog, marketing, analytics and tracking.
+- Checkout: paper surfaces, Fraunces headings, numbered progress rail, payment-option cards with a selected glow, sticky summary with a blush radiance, sign-in gate and payment-return sheet.
+- Icons added to the admin tab definitions (now `Array<[string, string, typeof LayoutDashboard]>`) and to the sidebar `Preferences` / `Admin panel` entries.
+- The customer overview is no longer four counters: it now carries a **Recent orders** panel (order id, piece count, payment method, total, colour-coded status pill, all linking through to My orders) and a **Keep going** shortcuts panel (track an order, manage addresses, continue shopping).
+- Production build clean: CSS 219.60 kB (gzip 38.01 kB), main 401.94 kB. Package renamed `new-folder` → `piece-view` in `package.json` and `package-lock.json`.
+
+### Next steps (resume here)
+
+1. **Visual pass** — the browser bridge is still unavailable, so nothing has been screenshotted. Open `npm run dev` and check landing, shop, PDP, cart, auth dialog, checkout, then `#/dashboard/*` and `/admin` at phone, tablet and desktop widths.
+2. Confirm the new console rules did not leave stale styling on any legacy screen: `AdminOrders`, `AdminCatalog`, `MarketingAdmin`, `Analytics`, `TrackingPage` were restyled by selector only, never by markup, so they are the most likely place for a spacing regression.
+3. The duplicate `supabase/paystack-payments.sql` is byte-identical to `supabase/migrations/20261120120000_paystack_payments.sql`, but `README.md` names the root script in its documented install order — so it is deliberately kept. Deleting it means editing those README instructions in the same commit.
+
+### Notes for the next session
+
+- Storefront CSS must stay after `BrandPalette.css` in the import order inside `AppNew.tsx`, otherwise the legacy tokens win. `console.css` sits after both storefront sheets, which is what lets `cx-*` override `AdminDesign.css` / `CustomerDesign.css` / `AppNew.css`.
+- `sf-*` is a fresh namespace; never reuse old class names (`landing`, `hero`, `customer-*`) in the new components or the minified legacy rules will fight them.
+- The legacy admin palette lives in `--admin-*` custom properties on `.admin-page`; console.css re-declares them on `.cx-admin` so old admin rules inherit brand colours. Keep that block when editing.
+- `SHIPPING_FEE_NGN` is now read by `CartPage`, `StaticPage`, `ProductPage` and `CheckoutPage`. Change the constant, not the copy.
 
 ## Product direction
 
@@ -27,8 +111,8 @@ This file records the recent project decisions and shipped work so the next sess
 - Implemented a movable, draggable floating cart bag widget (`MovableCartBag`) with touch/drag support that saves its position in `localStorage` and navigates to `#/cart`.
 - Built Direct Bank Transfer checkout interface with copyable account details, automatic narration reference, sender verification inputs, and smooth fallback.
 - Added 1-click Admin Bank Transfer confirmation workflow in `AdminOrders.tsx` with instant tracking note generation.
-- Added multi-angle product gallery with interactive thumbnails in `ProductDetail`.
-- Added verified customer reviews and 4.9-star rating social proof section with verified buyer badges.
+- Added multi-angle product gallery with interactive thumbnails in `ProductDetail`. _(superseded: that gallery only repeated one image — removed in the December storefront rebuild.)_
+- Added verified customer reviews and 4.9-star rating social proof section with verified buyer badges. _(superseded: the rating and review counts were fabricated and have been removed.)_
 - Added 1-click WhatsApp VIP concierge order & consultation button on product pages with pre-filled product details.
 - Added database migration `supabase/migrations/20261123100000_bank_transfer_payment_support.sql` for Bank Transfer order processing and admin verification.
 - Ignored CLI cache directory `supabase/.temp/` in `.gitignore`.

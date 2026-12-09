@@ -85,6 +85,18 @@ describe('commerce helpers', () => {
     expect(items.map(item => item.name)).toEqual(['Silk Bob', 'Missing Piece'])
   })
 
+  it('counts stock across separate customization variants', () => {
+    const items = getUnavailableCartItems(
+      [
+        { name: 'Silk Bob', quantity: 2, price: 48500, customOptions: { capSize: 'Small', density: '180%', laceType: 'Ultra HD Swiss Lace' } },
+        { name: 'Silk Bob', quantity: 2, price: 63500, customOptions: { capSize: 'Large', density: '210%', laceType: 'Medium Brown HD Lace' } },
+      ],
+      [{ name: 'Silk Bob', active: true, stock_quantity: 3 }],
+    )
+
+    expect(items).toHaveLength(2)
+  })
+
   it('normalizes cart quantities to the purchase limit', () => {
     expect(normalizeCartQuantity(0, 20)).toBe(1)
     expect(normalizeCartQuantity(8, 20)).toBe(8)
@@ -131,5 +143,28 @@ describe('commerce helpers', () => {
 
     expect(reordered).toBe(fingerprint)
     expect(changed).not.toBe(fingerprint)
+  })
+
+  it('changes the checkout fingerprint when wig options change', async () => {
+    const request = {
+      customerName: 'Ada Example',
+      customerEmail: 'ada@example.com',
+      phone: '+234 800 000 0000',
+      shippingAddress: 'Lagos',
+      paymentMethod: 'Pay on delivery',
+      items: [{
+        name: 'Silk Bob',
+        quantity: 1,
+        customOptions: { capSize: 'Medium' as const, density: '180%' as const, laceType: 'Ultra HD Swiss Lace' as const },
+      }],
+    }
+
+    const first = await createCheckoutFingerprint(request)
+    const changed = await createCheckoutFingerprint({
+      ...request,
+      items: [{ ...request.items[0], customOptions: { ...request.items[0].customOptions, density: '210%' } }],
+    })
+
+    expect(changed).not.toBe(first)
   })
 })

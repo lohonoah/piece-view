@@ -1,0 +1,486 @@
+/* ============================================================================
+   Piece View — design tokens and base layer
+   Loaded last so it can re-bind the brand palette used across the app.
+   ========================================================================== */
+
+:root {
+  /* Type ---------------------------------------------------------------- */
+  --font-display: "Fraunces", "Playfair Display", Georgia, "Times New Roman", serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", Consolas, monospace;
+
+  --fs-display: clamp(2.9rem, 6.2vw, 5.1rem);
+  --fs-h1: clamp(2.1rem, 3.4vw, 3rem);
+  --fs-h2: clamp(1.65rem, 2.5vw, 2.35rem);
+  --fs-h3: clamp(1.05rem, 1.3vw, 1.2rem);
+  --fs-body: 1rem;
+  --fs-sm: 0.875rem;
+  --fs-xs: 0.78rem;
+  --fs-label: 0.69rem;
+
+  /* Surfaces -------------------------------------------------------------*/
+  --paper: #fbf6f2;
+  --paper-2: #f5ebe6;
+  --paper-3: #ede0da;
+  --surface: #fffdfc;
+  --plum: #2c212a;
+  --plum-2: #3a2d37;
+  --plum-3: #4a3b46;
+
+  /* Ink ------------------------------------------------------------------*/
+  --ink: #241c23;
+  --ink-2: #433842;
+  --ink-3: #6b5b65;
+  --muted: #8c7d86;
+  --line: #eadfe3;
+  --line-strong: #d8c6ce;
+
+  /* Accents --------------------------------------------------------------*/
+  --mauve: #9a5f84;
+  --mauve-deep: #7c4568;
+  --blush: #f0d4e1;
+  --blush-soft: #f8ecf2;
+  --terracotta: #b4604b;
+  --gold: #b08a5a;
+  --ok: #3f7a57;
+
+  /* Spacing --------------------------------------------------------------*/
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 64px;
+  --sp-9: 96px;
+  --sp-10: 128px;
+  --gutter: clamp(18px, 4vw, 56px);
+  --measure: 1240px;
+
+  /* Radii ----------------------------------------------------------------*/
+  --r-1: 6px;
+  --r-2: 10px;
+  --r-3: 16px;
+  --r-4: 24px;
+  --r-pill: 999px;
+
+  /* Elevation ------------------------------------------------------------*/
+  --sh-1: 0 1px 2px rgba(44, 33, 42, 0.05);
+  --sh-2: 0 14px 34px -18px rgba(44, 33, 42, 0.28);
+  --sh-3: 0 34px 70px -34px rgba(44, 33, 42, 0.4);
+
+  /* Motion ---------------------------------------------------------------*/
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-soft: cubic-bezier(0.65, 0.05, 0.36, 1);
+  --dur: 240ms;
+
+  /* Brand bindings consumed by BrandPalette.css and legacy screens ------- */
+  --brand-plum: #2c212a;
+  --brand-plum-deep: #241c23;
+  --brand-plum-soft: #5c4c58;
+  --brand-blush: #f0d4e1;
+  --brand-blush-light: #fbf3f8;
+  --brand-mauve: #9a5f84;
+  --brand-mauve-deep: #7c4568;
+  --cream: #fbf6f2;
+  --coral: #b4604b;
+
+  color-scheme: light;
+}
+
+/* Base ------------------------------------------------------------------- */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+@supports (scrollbar-width: thin) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+  }
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  letter-spacing: 0.004em;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  width: 100%;
+  max-width: none;
+  min-height: 100svh;
+  margin: 0;
+  border: 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+:focus-visible {
+  outline: 2px solid var(--mauve);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+::selection {
+  background: var(--blush);
+  color: var(--plum);
+}
+
+/* Typography defaults ---------------------------------------------------- */
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-optical-sizing: auto;
+  color: var(--ink);
+  letter-spacing: -0.018em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: var(--fs-h1);
+}
+
+h2 {
+  font-size: var(--fs-h2);
+}
+
+h3 {
+  font-size: var(--fs-h3);
+  line-height: 1.3;
+  letter-spacing: -0.008em;
+}
+
+em {
+  font-style: italic;
+}
+
+/* Shared primitives ------------------------------------------------------ */
+
+.pv-eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.pv-rule {
+  height: 1px;
+  border: 0;
+  margin: 0;
+  background: var(--line);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Buttons ---------------------------------------------------------------- */
+
+.btn {
+  --btn-bg: var(--plum);
+  --btn-fg: #fff;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 48px;
+  padding: 0 var(--sp-6);
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-family: var(--font-sans);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform var(--dur) var(--ease), background var(--dur) var(--ease),
+    box-shadow var(--dur) var(--ease), color var(--dur) var(--ease),
+    border-color var(--dur) var(--ease);
+}
+
+.btn:hover {
+  --btn-bg: var(--plum-3);
+  transform: translateY(-1px);
+  box-shadow: var(--sh-2);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn[disabled],
+.btn[aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn--ghost {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.btn--ghost:hover {
+  --btn-bg: var(--blush-soft);
+  --btn-fg: var(--plum);
+  border-color: var(--mauve);
+}
+
+.btn--quiet {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  min-height: 40px;
+  padding: 0;
+  border-radius: 0;
+  text-transform: none;
+  letter-spacing: 0.02em;
+  font-size: var(--fs-sm);
+}
+
+.btn--quiet::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -3px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dur) var(--ease);
+}
+
+.btn--quiet:hover {
+  --btn-bg: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
+.btn--quiet:hover::after {
+  transform: scaleX(1);
+}
+
+.btn--block {
+  width: 100%;
+}
+
+/* Fields ----------------------------------------------------------------- */
+
+.field {
+  display: grid;
+  gap: var(--sp-2);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+.field input,
+.field textarea,
+.field select {
+  min-height: 50px;
+  padding: 0 var(--sp-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  transition: border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+
+.field textarea {
+  padding: var(--sp-3) var(--sp-4);
+  min-height: 108px;
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.field input:hover,
+.field textarea:hover,
+.field select:hover {
+  border-color: var(--line-strong);
+}
+
+.field input:focus,
+.field textarea:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--mauve);
+  box-shadow: 0 0 0 3px rgba(154, 95, 132, 0.14);
+}
+
+/* Motion ---------------------------------------------------------------- */
+
+@keyframes pv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes pv-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 700ms var(--ease), transform 700ms var(--ease);
+}
+
+[data-reveal].is-revealed {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Error boundary --------------------------------------------------------- */
+
+.pv-error {
+  display: grid;
+  place-items: center;
+  min-height: 100svh;
+  padding: var(--gutter);
+  background: var(--paper);
+  text-align: center;
+}
+
+.pv-error__panel {
+  max-width: 460px;
+  display: grid;
+  gap: var(--sp-4);
+  justify-items: center;
+}
+
+.pv-error__panel h1 {
+  font-size: var(--fs-h2);
+}
+
+.pv-error__panel p {
+  color: var(--ink-3);
+}
+
+.pv-error__detail {
+  width: 100%;
+  padding: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: left;
+  overflow-wrap: anywhere;
+}

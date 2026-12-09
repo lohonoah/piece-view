@@ -14,3 +14,7 @@ export const bankTransferIsConfigured =
   Boolean(bankTransferConfig.bankName &&
     bankTransferConfig.accountNumber &&
     bankTransferConfig.accountName)
+
+export function isPaystackTestModeEnabled(enabled: string | undefined, mode: string | undefined) {
+  return enabled === 'true' && mode === 'test'
+}

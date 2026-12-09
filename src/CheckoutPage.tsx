@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import type React from 'react'
 import { supabase } from './lib/supabase'
 import type { CatalogProduct } from './catalog'
-import { bankTransferConfig, bankTransferIsConfigured } from './lib/paymentConfig'
+import { bankTransferConfig, bankTransferIsConfigured, isPaystackTestModeEnabled } from './lib/paymentConfig'
 import type { PaymentMethod } from './types'
 import type { CartItem } from './types'
 import { clearCheckoutAttemptToken, createCheckoutFingerprint, getCheckoutAttemptToken, getUnavailableCartItems } from './commerce'
+import { getCartItemKey, getWigCustomizationUnitPrice } from './wigCustomization'
+import { SHIPPING_FEE_NGN } from './lib/storeConfig'
 import './CheckoutPage.css'
 
-const paystackEnabled = import.meta.env.VITE_PAYSTACK_ENABLED === 'true'
+const paystackEnabled = isPaystackTestModeEnabled(import.meta.env.VITE_PAYSTACK_ENABLED, import.meta.env.VITE_PAYSTACK_MODE)
 
 type CheckoutProps = {
   cart: CartItem[]
@@ -28,8 +30,8 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
   const unavailableCartItems = catalogLoading
     ? []
     : getUnavailableCartItems(cart, catalogProducts)
-  const [name, setName] = useState(currentUser?.name || '')
-  const [email, setEmail] = useState(currentUser?.email || '')
+  const [nameDraft, setNameDraft] = useState('')
+  const [emailDraft, setEmailDraft] = useState('')
   const [address, setAddress] = useState('')
   const [phone, setPhone] = useState('')
   const [payment, setPayment] = useState<PaymentMethod>(bankTransferIsConfigured ? 'Bank Transfer' : 'Pay on delivery')
@@ -40,8 +42,15 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
   const [copied, setCopied] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
-  const shippingFee = 2500
+  // Signed-in details prefill the fields; typing keeps the draft so a late
+  // session resolution can never overwrite what the customer already wrote.
+  const name = nameDraft || currentUser?.name || ''
+  const email = emailDraft || currentUser?.email || ''
+
+  const shippingFee = SHIPPING_FEE_NGN
   const finalOrderTotal = cartTotal + shippingFee
+  const totalItemCount = cart.reduce((total, item) => total + (item.quantity || 1), 0)
+
   const openCheckoutAuth = (mode: 'login' | 'signup') => {
     localStorage.setItem('pieceview_checkout_return', '#/checkout')
     openAuth(mode)
@@ -74,7 +83,7 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
         phone,
         shippingAddress: address,
         paymentMethod: payment,
-        items: cart.map(item => ({ name: item.name, quantity: item.quantity || 1 })),
+        items: cart.map(item => ({ name: item.name, quantity: item.quantity || 1, customOptions: item.customOptions })),
         transferDetails: payment === 'Bank Transfer' ? {
           senderName,
           senderBank,
@@ -92,7 +101,11 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
     const rpcResult = await supabase.rpc('place_customer_order', {
       p_customer_name: name.trim(), p_customer_email: email.trim(), p_phone: phone.trim(),
       p_shipping_address: address.trim(), p_payment_method: payment,
-      p_items: cart.map(item => ({ name: item.name, quantity: item.quantity || 1 })),
+      p_items: cart.map(item => ({
+        name: item.name,
+        quantity: item.quantity || 1,
+        ...(item.customOptions ? { customOptions: item.customOptions } : {}),
+      })),
       p_transfer_details: payment === 'Bank Transfer' ? {
         senderName: senderName.trim(),
         senderBank: senderBank.trim(),
@@ -139,6 +152,8 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
     if (payment === 'Paystack') {
       const { data: paymentData, error: paymentError } = await supabase.functions.invoke('paystack-initialize', { body: { orderId: publicId } })
       if (paymentError || !paymentData?.authorization_url) {
+        const retryable = paymentData?.retryable === true || await retryablePaystackInitialization(paymentError)
+        if (retryable) clearCheckoutAttemptToken(sessionStorage, clientOrderToken)
         setSubmitting(false)
         return setNotice(paymentData?.error || paymentError?.message || 'Could not start online payment. Your cart is still saved.')
       }
@@ -149,7 +164,12 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
 
     const orderItems = cart.map(item => {
       const currentProduct = catalogProducts.find(product => product.name === item.name)
-      return currentProduct ? { ...currentProduct, quantity: item.quantity || 1 } : item
+      return currentProduct ? {
+        ...currentProduct,
+        ...item,
+        price: getWigCustomizationUnitPrice(currentProduct.price, item.customOptions),
+        quantity: item.quantity || 1,
+      } : item
     })
     const paymentStatus = payment === 'Bank Transfer' ? 'Awaiting confirmation' : 'Not required'
     const order = {
@@ -196,56 +216,95 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
     window.location.hash = '#/dashboard/orders'
   }
 
-  if (!signedIn) return <section className="checkout-page checkout-signin-page"><div className="checkout-signin-card"><p className="landing-eyebrow">YOUR BAG IS SAVED</p><h1>Sign in to finish checkout</h1><p>An account keeps your order history and delivery updates together. Your bag will still be here when you return.</p><div><button type="button" onClick={() => openCheckoutAuth('login')}>Sign in</button><button type="button" className="checkout-signup-button" onClick={() => openCheckoutAuth('signup')}>Create an account</button></div><button type="button" className="checkout-return-button" onClick={() => { window.location.hash = '#/cart' }}>Return to your bag</button></div></section>
-  return <section className="checkout-page"><form onSubmit={submit}>
-    <p className="landing-eyebrow">SECURE CHECKOUT</p><h1>Delivery details</h1>
-    {catalogLoading && <p role="status">Checking current stock...</p>}
-    {unavailableCartItems.length > 0 && <p className="cart-stock-warning" role="alert">Some pieces in your cart are unavailable or exceed current stock. Return to your cart to adjust them.</p>}
-    <label>Full name<input value={name} onChange={event => setName(event.target.value)} autoComplete="name" /></label>
-    <label>Email address<input type="email" value={email} onChange={event => setEmail(event.target.value)} autoComplete="email" /></label>
-    <label>Phone number<input value={phone} onChange={event => setPhone(event.target.value)} placeholder="+234" autoComplete="tel" /></label>
-    <label>Delivery address<textarea value={address} onChange={event => setAddress(event.target.value)} placeholder="Street, city, state" autoComplete="street-address" /></label>
-    <fieldset><legend>Payment method</legend>
-      {bankTransferIsConfigured && <label><input type="radio" name="payment" checked={payment === 'Bank Transfer'} onChange={() => setPayment('Bank Transfer')} /> <strong>Direct Bank Transfer</strong> <small className="payment-badge-pill">Available</small></label>}
-
-      {bankTransferIsConfigured && payment === 'Bank Transfer' && <div className="bank-transfer-box">
-        <p className="transfer-instructions">Transfer the exact total to our verified store account below, then enter your sender name to confirm your order.</p>
-        <div className="bank-account-card">
-          <div className="bank-row"><span>Bank Name</span><strong>{bankTransferConfig.bankName}</strong></div>
-          <div className="bank-row"><span>Account Number</span><div className="acct-number-copy"><strong className="number-display">{bankTransferConfig.accountNumber}</strong><button type="button" className="copy-acct-btn" onClick={() => copyAccountNumber(bankTransferConfig.accountNumber)}>{copied ? '✓ Copied' : 'Copy number'}</button></div></div>
-          <div className="bank-row"><span>Account Name</span><strong>{bankTransferConfig.accountName}</strong></div>
-          <div className="bank-row"><span>Amount Due</span><strong className="amount-highlight">₦{(cartTotal + 2500).toLocaleString('en-NG')}</strong></div>
+  if (!signedIn) return <section className="checkout-page checkout-signin-page cx-checkout"><div className="checkout-signin-card"><p className="landing-eyebrow">YOUR BAG IS SAVED</p><h1>Sign in to finish checkout</h1><p>An account keeps your order history and delivery updates together. Your bag will still be here when you return.</p><div><button type="button" onClick={() => openCheckoutAuth('login')}>Sign in</button><button type="button" className="checkout-signup-button" onClick={() => openCheckoutAuth('signup')}>Create an account</button></div><button type="button" className="checkout-return-button" onClick={() => { window.location.hash = '#/cart' }}>Return to your bag</button></div></section>
+  return <section className="checkout-page cx-checkout">
+    <form className="checkout-form" onSubmit={submit}>
+      <header className="checkout-intro">
+        <p className="landing-eyebrow">PIECE VIEW CHECKOUT</p>
+        <h1>Almost yours</h1>
+        <p>Confirm your delivery details and choose how you’d like to pay.</p>
+      </header>
+      <ol className="checkout-progress" aria-label="Checkout progress">
+        <li className="active"><span>01</span><strong>Delivery &amp; payment</strong></li>
+        <li><span>02</span><strong>Confirmation</strong></li>
+      </ol>
+      {catalogLoading && <p className="checkout-status" role="status">Checking current stock...</p>}
+      {unavailableCartItems.length > 0 && <p className="cart-stock-warning" role="alert">Some pieces in your cart are unavailable or exceed current stock. Return to your cart to adjust them.</p>}
+      <section className="checkout-form-section" aria-labelledby="delivery-heading">
+        <div className="checkout-section-heading">
+          <span>01</span>
+          <div><h2 id="delivery-heading">Delivery details</h2><p>Where should we send your order?</p></div>
         </div>
-        <div className="transfer-inputs">
-          <label>Sender account name <span className="required-star">*</span>
-            <input value={senderName} onChange={e => setSenderName(e.target.value)} placeholder="e.g. Chioma Adeleke" required={payment === 'Bank Transfer'} />
-          </label>
-          <label>Sender bank name <span>(optional)</span>
-            <input value={senderBank} onChange={e => setSenderBank(e.target.value)} placeholder="e.g. Zenith, Access, Kuda" />
-          </label>
-          <label>Transaction reference or note <span>(optional)</span>
-            <input value={transferRef} onChange={e => setTransferRef(e.target.value)} placeholder="e.g. Session ID or receipt reference" />
-          </label>
-          <label>Payment receipt <span>(optional)</span>
-            <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptFile(event.target.files?.[0] || null)} />
-          </label>
-        </div>
-      </div>}
-
-      <label><input type="radio" name="payment" checked={payment === 'Pay on delivery'} onChange={() => setPayment('Pay on delivery')} /> Pay on delivery</label>
-      {payment === 'Pay on delivery' && <p className="checkout-payment-hint">Pay in cash or transfer when your package arrives at your doorstep in Lagos.</p>}
-
-      {paystackEnabled && <label><input type="radio" name="payment" checked={payment === 'Paystack'} onChange={() => setPayment('Paystack')} /> Pay securely with Paystack</label>}
-      {paystackEnabled && payment === 'Paystack' && <p className="checkout-payment-hint">You'll be redirected to Paystack to pay by card, USSD, or online bank transfer.</p>}
-    </fieldset>
-    <button type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
-  </form><aside className="cart-summary">
-    <h2>Payment summary</h2>
-    <div><span>Subtotal · {cart.length} items</span><strong>₦{cartTotal.toLocaleString('en-NG')}</strong></div>
-    <div><span>Delivery <small className="checkout-delivery-note">(estimated)</small></span><strong>₦{shippingFee.toLocaleString('en-NG')}</strong></div>
-    
-    <div className="summary-total-row"><span>Total</span><strong>₦{finalOrderTotal.toLocaleString('en-NG')}</strong></div>
-  </aside></section>
+        <label>Full name<input value={name} onChange={event => setNameDraft(event.target.value)} autoComplete="name" required /></label>
+        <label>Email address<input type="email" value={email} onChange={event => setEmailDraft(event.target.value)} autoComplete="email" required /></label>
+        <label>Phone number<input value={phone} onChange={event => setPhone(event.target.value)} placeholder="+234" autoComplete="tel" required /></label>
+        <label>Delivery address<textarea value={address} onChange={event => setAddress(event.target.value)} placeholder="Street, city, state" autoComplete="street-address" required /></label>
+      </section>
+      <fieldset className="checkout-payment-methods">
+        <legend>Payment method</legend>
+        <p className="checkout-group-copy">Choose the option that works best for you.</p>
+        {bankTransferIsConfigured && <label className={`checkout-payment-option ${payment === 'Bank Transfer' ? 'selected' : ''}`}>
+          <input type="radio" name="payment" checked={payment === 'Bank Transfer'} onChange={() => setPayment('Bank Transfer')} />
+          <span className="checkout-payment-option-copy"><strong>Direct Bank Transfer</strong><small>Transfer directly from your banking app.</small></span>
+          <small className="payment-badge-pill">Available</small>
+        </label>}
+        {bankTransferIsConfigured && payment === 'Bank Transfer' && <div className="bank-transfer-box">
+          <p className="transfer-instructions">Transfer the exact total to our verified store account below, then enter your sender name to confirm your order.</p>
+          <div className="bank-account-card">
+            <div className="bank-row"><span>Bank Name</span><strong>{bankTransferConfig.bankName}</strong></div>
+            <div className="bank-row"><span>Account Number</span><div className="acct-number-copy"><strong className="number-display">{bankTransferConfig.accountNumber}</strong><button type="button" className="copy-acct-btn" onClick={() => copyAccountNumber(bankTransferConfig.accountNumber)}>{copied ? '✓ Copied' : 'Copy number'}</button></div></div>
+            <div className="bank-row"><span>Account Name</span><strong>{bankTransferConfig.accountName}</strong></div>
+            <div className="bank-row"><span>Amount Due</span><strong className="amount-highlight">₦{(cartTotal + shippingFee).toLocaleString('en-NG')}</strong></div>
+          </div>
+          <div className="transfer-inputs">
+            <label>Sender account name <span className="required-star">*</span>
+              <input value={senderName} onChange={event => setSenderName(event.target.value)} placeholder="e.g. Chioma Adeleke" required={payment === 'Bank Transfer'} />
+            </label>
+            <label>Sender bank name <span>(optional)</span>
+              <input value={senderBank} onChange={event => setSenderBank(event.target.value)} placeholder="e.g. Zenith, Access, Kuda" />
+            </label>
+            <label>Transaction reference or note <span>(optional)</span>
+              <input value={transferRef} onChange={event => setTransferRef(event.target.value)} placeholder="e.g. Session ID or receipt reference" />
+            </label>
+            <label>Payment receipt <span>(optional)</span>
+              <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptFile(event.target.files?.[0] || null)} />
+            </label>
+          </div>
+        </div>}
+        <label className={`checkout-payment-option ${payment === 'Pay on delivery' ? 'selected' : ''}`}>
+          <input type="radio" name="payment" checked={payment === 'Pay on delivery'} onChange={() => setPayment('Pay on delivery')} />
+          <span className="checkout-payment-option-copy"><strong>Pay on delivery</strong><small>Pay when your package arrives in Lagos.</small></span>
+        </label>
+        {paystackEnabled && <label className={`checkout-payment-option ${payment === 'Paystack' ? 'selected' : ''}`}>
+          <input type="radio" name="payment" checked={payment === 'Paystack'} onChange={() => setPayment('Paystack')} />
+          <span className="checkout-payment-option-copy"><strong>Pay securely with Paystack</strong><small>Continue to Paystack’s hosted checkout.</small></span>
+          <small className="payment-badge-pill paystack-test-pill">TEST MODE</small>
+        </label>}
+        {paystackEnabled && payment === 'Paystack' && <p className="checkout-payment-hint">Test mode only: no real payment will be taken. You’ll be redirected to Paystack’s test checkout.</p>}
+      </fieldset>
+      <button className="checkout-submit-button" type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to test payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
+    </form>
+    <aside className="cart-summary checkout-summary">
+      <p className="landing-eyebrow">YOUR SELECTION</p>
+      <h2>Order summary</h2>
+      <ul className="checkout-summary-items">
+        {cart.map(item => {
+          const currentProduct = catalogProducts.find(product => product.name === item.name)
+          const itemImage = currentProduct?.image || item.image
+          const itemPrice = getWigCustomizationUnitPrice(currentProduct?.price ?? item.price, item.customOptions)
+          return <li key={getCartItemKey(item)}>
+            {itemImage ? <img src={itemImage} alt="" /> : <span className="checkout-item-placeholder">PV</span>}
+            <span className="checkout-item-details"><strong>{item.name}</strong><small>Qty {item.quantity || 1}</small>{item.customOptions&&<small>{item.customOptions.capSize} cap · {item.customOptions.density} density · {item.customOptions.laceType}</small>}</span>
+            <strong>₦{(itemPrice * (item.quantity || 1)).toLocaleString('en-NG')}</strong>
+          </li>
+        })}
+      </ul>
+      <div><span>Subtotal · {totalItemCount} {totalItemCount === 1 ? 'item' : 'items'}</span><strong>₦{cartTotal.toLocaleString('en-NG')}</strong></div>
+      <div><span>Delivery fee</span><strong>₦{shippingFee.toLocaleString('en-NG')}</strong></div>
+      <div className="summary-total-row"><span>Total</span><strong>₦{finalOrderTotal.toLocaleString('en-NG')}</strong></div>
+      <p className="checkout-summary-note">{payment === 'Paystack' ? 'Payment details are entered on Paystack’s hosted checkout.' : 'Your delivery fee is shown separately above.'}</p>
+    </aside>
+  </section>
 }
 
 function getPaymentReference(route: string) {
@@ -253,6 +312,18 @@ function getPaymentReference(route: string) {
   const params = new URLSearchParams(query)
   const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '')
   return params.get('reference') || params.get('trxref') || hashParams.get('reference') || hashParams.get('trxref')
+}
+
+async function retryablePaystackInitialization(error: unknown): Promise<boolean> {
+  if (typeof error !== 'object' || error === null || !('context' in error)) return false
+  const context = error.context
+  if (!(context instanceof Response)) return false
+  try {
+    const body: unknown = await context.clone().json()
+    return typeof body === 'object' && body !== null && 'retryable' in body && body.retryable === true
+  } catch {
+    return false
+  }
 }
 
 export function PaymentReturnPage({ route, setCart }: { route: string; setCart: (items: any[]) => void }) {
@@ -283,5 +354,5 @@ export function PaymentReturnPage({ route, setCart }: { route: string; setCart: 
       }
     }).catch(() => { setState('error'); setMessage('We could not verify this payment yet. Please retry shortly.') })
   }, [reference, setCart])
-  return <section className="payment-return-page" aria-live="polite"><p className="landing-eyebrow">PAYSTACK CHECKOUT</p><h1>{state === 'checking' ? 'Confirming payment' : state === 'paid' ? 'Payment received' : state === 'failed' ? 'Payment not completed' : state === 'pending' ? 'Payment is processing' : 'We’re checking your payment'}</h1><p>{message}</p>{state !== 'checking' && <div><button onClick={() => { if (state === 'pending') { window.location.reload(); return }; window.location.hash = state === 'paid' ? '#/dashboard/orders' : '#/cart' }}>{state === 'paid' ? 'View my orders' : state === 'pending' ? 'Check again' : 'Return to cart'}</button>{state === 'error' && <button className="payment-retry" onClick={() => { ran.current = false; setState('checking'); setMessage('Confirming your payment with Paystack…'); window.location.reload() }}>Retry verification</button>}</div>}</section>
+  return <section className="payment-return-page cx-checkout" aria-live="polite"><p className="landing-eyebrow">PAYSTACK CHECKOUT</p><h1>{state === 'checking' ? 'Confirming payment' : state === 'paid' ? 'Payment received' : state === 'failed' ? 'Payment not completed' : state === 'pending' ? 'Payment is processing' : 'We’re checking your payment'}</h1><p>{message}</p>{state !== 'checking' && <div><button onClick={() => { if (state === 'pending') { window.location.reload(); return }; window.location.hash = state === 'paid' ? '#/dashboard/orders' : '#/cart' }}>{state === 'paid' ? 'View my orders' : state === 'pending' ? 'Check again' : 'Return to cart'}</button>{state === 'error' && <button className="payment-retry" onClick={() => { ran.current = false; setState('checking'); setMessage('Confirming your payment with Paystack…'); window.location.reload() }}>Retry verification</button>}</div>}</section>
 }

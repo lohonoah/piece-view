@@ -13,8 +13,15 @@ export type OrderStatus =
   | 'Completed'
   | 'Cancelled'
 
+export type WigCustomOptions = {
+  capSize: 'Small' | 'Medium' | 'Large'
+  density: '150%' | '180%' | '210%'
+  laceType: 'Ultra HD Swiss Lace' | 'Medium Brown HD Lace'
+}
+
 export type CartItem = {
   id?: number
+  cartKey?: string
   name: string
   type?: string
   texture?: string
@@ -22,6 +29,7 @@ export type CartItem = {
   price: number
   image?: string
   quantity: number
+  customOptions?: WigCustomOptions
   stock_quantity?: number
   active?: boolean
 }

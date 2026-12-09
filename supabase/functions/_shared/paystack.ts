@@ -8,9 +8,15 @@ export function serviceClient() {
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-export async function verifyPaystackTransaction(reference: string) {
+export function getPaystackTestSecretKey() {
   const secret = Deno.env.get('PAYSTACK_SECRET_KEY')
-  if (!secret) throw new Error('Paystack is not configured.')
+  if (!secret) throw new Error('Paystack test secret key is not configured.')
+  if (!secret.startsWith('sk_test_')) throw new Error('Test mode only accepts a Paystack test secret key.')
+  return secret
+}
+
+export async function verifyPaystackTransaction(reference: string) {
+  const secret = getPaystackTestSecretKey()
   const response = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${secret}`, 'Cache-Control': 'no-cache' },
   })
@@ -53,7 +59,7 @@ export async function isValidWebhookSignature(rawBody: string, headers: Headers)
     return await signaturesMatch(signatures, `${timestampText}.${rawBody}`, signingSecret)
   }
 
-  if (legacySignature && secretKey) return await signaturesMatch([legacySignature], rawBody, secretKey)
+  if (legacySignature && secretKey?.startsWith('sk_test_')) return await signaturesMatch([legacySignature], rawBody, secretKey)
   return false
 }
 

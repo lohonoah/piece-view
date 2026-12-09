@@ -178,7 +178,7 @@ export function AdminOrders({ orders, setOrders, setInventory, setMessage }: Pro
             </div>
           </div>
           <section className="admin-order-items"><h3>Items</h3>{(orderDetail.customer_order_items || []).map((item: any) => <div key={item.id}>
-            <img src={item.image || '/hair/hd-lace.jpg'} alt="" /><span><strong>{item.product_name}</strong><small>{item.product_type || 'Piece View product'} · Qty {item.quantity}</small></span>
+            <img src={item.image || '/hair/hd-lace.jpg'} alt="" /><span><strong>{item.product_name}</strong><small>{item.product_type || 'Piece View product'} · Qty {item.quantity}</small>{item.custom_options&&<small>{item.custom_options.capSize} cap · {item.custom_options.density} density · {item.custom_options.laceType}</small>}</span>
             <b>₦{(Number(item.price) * Number(item.quantity)).toLocaleString('en-NG')}</b>
           </div>)}<p><span>Order total</span><strong>₦{Number(orderDetail.total || 0).toLocaleString('en-NG')}</strong></p></section>
         </> : <p className="admin-empty">Detailed customer and item records are unavailable for this order, but its fulfillment status can still be updated.</p>}

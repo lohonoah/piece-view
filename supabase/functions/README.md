@@ -15,12 +15,14 @@ This setting brands newsletter campaigns only. For branded sign-in, confirmation
 
 ## Paystack checkout
 
-Online checkout uses Paystack's hosted checkout. The secret key stays in Supabase Edge Function secrets; the browser receives only Paystack's authorization URL. Set these secrets in the Supabase project:
+Online checkout uses Paystack's hosted checkout. The secret key stays in Supabase Edge Function secrets; the browser receives only Paystack's authorization URL. The current integration is locked to test mode: all three payment functions reject non-test secret keys. Set these secrets in Supabase:
 
-- `PAYSTACK_SECRET_KEY`: Paystack test key for staging, live key only after testing.
-- `PAYSTACK_WEBHOOK_SECRET`: Paystack webhook signing secret (`whsec_...`). The webhook also supports the legacy `x-paystack-signature` while migrating.
+- `PAYSTACK_SECRET_KEY`: Paystack test secret key (starts with `sk_test_`). Do not use a live key for this test setup.
+- `PAYSTACK_WEBHOOK_SECRET`: Optional signing secret for the timestamped `Paystack-Signature` header. Standard `x-paystack-signature` verification uses the test `PAYSTACK_SECRET_KEY`.
 - `SITE_URL`: the public storefront origin, such as `https://piece-view.vercel.app`.
 
 Apply `supabase/paystack-payments.sql`, deploy `paystack-initialize`, `paystack-verify`, and `paystack-webhook`, then set the Paystack webhook URL to `https://<project-ref>.supabase.co/functions/v1/paystack-webhook`. Enable `charge.success` and `charge.failed`. The callback verifies transactions directly with Paystack, and the webhook verifies again before updating order payment state or releasing reserved stock.
 
-Use Paystack test keys and test transactions first. A successful payment changes the order's payment state to Paid; fulfillment status remains Pending until an administrator processes the order.
+For local checkout UI testing, set `VITE_PAYSTACK_MODE=test` and `VITE_PAYSTACK_ENABLED=true` in `.env.development.local`. The current Vercel production frontend is also enabled in test mode for checkout testing. Test checkouts against the current project create order records and reserve stock; failed or unavailable initialization releases reserved stock. A successful test payment changes the order's payment state to Paid; fulfillment status remains Pending until an administrator processes the order. Do not enter real card details.
+
+The current deployment intentionally rejects live secret keys. Going live later requires a deliberate mode change, secret configuration, and a production checkout rollout; simply replacing the test key is not enough.

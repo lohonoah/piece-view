@@ -14,7 +14,7 @@ type CheckoutFingerprintInput = {
   phone: string
   shippingAddress: string
   paymentMethod: string
-  items: Array<{ name: string; quantity: number }>
+  items: Array<Pick<CartItem, 'name' | 'quantity' | 'customOptions'>>
   transferDetails?: {
     senderName: string
     senderBank: string
@@ -41,16 +41,28 @@ export function getUnavailableCartItems(
   cart: CartItem[],
   catalog: StockProduct[],
 ): CartItem[] {
+  const quantitiesByName = new Map<string, number>()
+  cart.forEach(item => {
+    quantitiesByName.set(item.name, (quantitiesByName.get(item.name) || 0) + (item.quantity || 1))
+  })
+
   return cart.filter(item => {
     const product = catalog.find(row =>
       row.active !== false && row.name === item.name
     )
     if (!product) return true
-    return (item.quantity || 1) > normalizeCartQuantity(
-      item.quantity || 1,
+    const requestedQuantity = quantitiesByName.get(item.name) || (item.quantity || 1)
+    return requestedQuantity > normalizeCartQuantity(
+      requestedQuantity,
       product.stock_quantity ?? 0,
     )
   })
+}
+
+export function getCartProductQuantity(cart: CartItem[], productName: string): number {
+  return cart
+    .filter(item => item.name === productName)
+    .reduce((total, item) => total + (item.quantity || 1), 0)
 }
 
 export async function createCheckoutFingerprint(input: CheckoutFingerprintInput): Promise<string> {
@@ -61,8 +73,16 @@ export async function createCheckoutFingerprint(input: CheckoutFingerprintInput)
     shippingAddress: input.shippingAddress.trim(),
     paymentMethod: input.paymentMethod,
     items: [...input.items]
-      .map(item => ({ name: item.name, quantity: item.quantity || 1 }))
-      .sort((left, right) => left.name.localeCompare(right.name)),
+      .map(item => ({
+        name: item.name,
+        quantity: item.quantity || 1,
+        customOptions: item.customOptions || null,
+      }))
+      .sort((left, right) => {
+        const nameOrder = left.name.localeCompare(right.name)
+        if (nameOrder) return nameOrder
+        return JSON.stringify(left.customOptions).localeCompare(JSON.stringify(right.customOptions))
+      }),
     transferDetails: input.transferDetails
       ? {
           senderName: input.transferDetails.senderName.trim(),
