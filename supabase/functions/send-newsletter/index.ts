@@ -45,7 +45,7 @@ Deno.serve(async request => {
   const subscribers: { email: string; unsubscribe_token: string }[] = []
   for (let offset = 0; ; offset += 500) {
     const { data, error } = await admin.from('newsletter_subscribers')
-      .select('email,unsubscribe_token').is('unsubscribed_at', null).order('id').range(offset, offset + 499)
+      .select('email,unsubscribe_token').is('unsubscribed_at', null).not('confirmed_at', 'is', null).order('id').range(offset, offset + 499)
     if (error) return response({ error: 'Could not load the opted-in subscriber list.' }, 500)
     subscribers.push(...(data || []))
     if (!data || data.length < 500) break

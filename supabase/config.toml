@@ -1,5 +1,11 @@
 project_id = "rmgiaeaqcddswjuoqdti"
 
+[functions.newsletter-confirm]
+verify_jwt = false
+
+[functions.newsletter-subscribe]
+verify_jwt = false
+
 [functions.newsletter-unsubscribe]
 verify_jwt = false
 

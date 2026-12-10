@@ -1,13 +1,18 @@
 # Resend newsletter setup
 
-Newsletter signup, subscriber export, campaign sending, and unsubscribe are implemented. Before campaign sending can work:
+Newsletter signup is double opt-in: the storefront footer calls `newsletter-subscribe`, which stores the address as *pending* and emails a confirmation link, and `newsletter-confirm` marks it confirmed when the link is opened. Only confirmed, still-subscribed addresses ever receive a campaign. Subscriber export, campaign sending and unsubscribe live in the admin Marketing tab.
+
+Before any of that can send mail:
 
 1. Verify a sending domain in Resend.
 2. In Supabase project settings, add these Edge Function secrets:
    - `RESEND_API_KEY`: a Resend API key with permission to send email.
    - `NEWSLETTER_FROM`: a sender such as `Piece View <updates@your-verified-domain>`.
    - `SITE_URL`: `https://piece-view.vercel.app`.
-3. Deploy the `send-newsletter` and `newsletter-unsubscribe` Edge Functions.
+3. Deploy the `newsletter-subscribe`, `newsletter-confirm`, `newsletter-unsubscribe` and `send-newsletter` Edge Functions.
+4. Apply `supabase/migrations/20261210120000_newsletter_double_opt_in.sql` (adds `confirmed_at`, `confirm_token`, the per-connection signup cap and retires the old public `subscribe_to_newsletter` RPC).
+
+Until `RESEND_API_KEY` and `NEWSLETTER_FROM` exist, `newsletter-subscribe` answers `503` and the footer says signup is unavailable rather than promising an email that cannot be sent. Addresses collected before the double opt-in migration were backfilled as confirmed so the existing list keeps receiving campaigns.
 
 Keep the Resend API key in Supabase secrets. Never add it to the Vite app, a checked-in `.env` file, or Git.
 

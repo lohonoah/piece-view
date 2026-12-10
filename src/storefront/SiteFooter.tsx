@@ -48,10 +48,16 @@ export function SiteFooter() {
       return
     }
     setSubmitting(true)
-    const { error } = await supabase.rpc('subscribe_to_newsletter', { p_email: newsletterEmail.trim() })
+    // The function sends the confirmation email, so it owns the write: a plain RPC
+    // would put the address on the list without proof that it belongs to whoever
+    // typed it.
+    const { error } = await supabase.functions.invoke('newsletter-subscribe', {
+      body: { email: newsletterEmail.trim() },
+    })
     setSubmitting(false)
     if (error) {
-      setNewsletterError(error.message)
+      const responseError = typeof error.context?.json === 'function' ? await error.context.json().catch(() => null) : null
+      setNewsletterError(responseError?.error || 'We could not start your subscription. Please try again.')
       return
     }
     setSubscribed(true)
@@ -147,7 +153,7 @@ export function SiteFooter() {
           <span>New arrivals, private edits and studio news — sent occasionally.</span>
           {subscribed ? (
             <p className="sf-newsletter__ok" role="status">
-              <Check size={16} /> You are on the list.
+              <Check size={16} /> Check your inbox to confirm.
             </p>
           ) : (
             <>

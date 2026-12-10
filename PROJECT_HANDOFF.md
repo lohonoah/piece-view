@@ -197,8 +197,23 @@ Gates: `tsc -b` exit 0, oxlint 0 warnings / 0 errors, vitest 23/23, build clean 
 
 Live-payment check after deploy: `PAYSTACK_MODE` in Supabase matches `sha256("live")`, `VITE_PAYSTACK_MODE="live"` and `VITE_PAYSTACK_ENABLED="true"` in Vercel (no BOM), functions `paystack-initialize/verify/webhook` deployed 9 Dec 13:54 UTC at v9/8/8.
 
+### Newsletter double opt-in (10 December 2026)
+
+The landing-page form confirmed the subscriber but never sent a single email: `SiteFooter` called the `subscribe_to_newsletter` RPC, which only wrote a row. Campaign sending was separately dead because the project has no `RESEND_API_KEY` / `NEWSLETTER_FROM`, so `send-newsletter` answers `503 Newsletter sending is not configured yet.` Neither was a code defect — the mail provider was never connected.
+
+- **`newsletter-subscribe`** (new, `verify_jwt = false`): validates the address, writes the row as *pending* with a fresh `confirm_token`, and posts a confirmation email through Resend. It answers `503` when the provider secrets are missing, so the footer says signup is unavailable instead of promising mail that cannot be sent. Repeats within ten minutes reuse the same answer without resending, an already-confirmed address gets the same generic reply, and a hashed `x-forwarded-for` is capped at five signups per hour through `newsletter_signup_requests`.
+- **`newsletter-confirm`** (new, `verify_jwt = false`): the link opens a small branded HTML page and stamps `confirmed_at`, clears `unsubscribed_at` and rotates nothing else. Only a *pending* row can be confirmed, so a replayed or forwarded link cannot resubscribe somebody a second time. This is what finally makes re-subscribing after an unsubscribe safe, replacing the old no-op rule from `20261209150000_harden_newsletter_resubscribe.sql`.
+- **Migration `20261210120000_newsletter_double_opt_in.sql`**: adds `confirmed_at`, `confirm_token`, `confirmation_sent_at` and the signup-rate table; backfills existing rows as confirmed so the current list stays mailable; revokes the public `subscribe_to_newsletter` RPC (now `401` for anon); narrows `admin_list_newsletter_subscribers()` to confirmed-and-subscribed only.
+- **`send-newsletter`** now filters `.not('confirmed_at', 'is', null)`, so pending addresses never receive a campaign.
+- **Footer copy** changed from "You are on the list." to "Check your inbox to confirm.", and the form surfaces the function's own error text (provider unavailable, too many attempts) instead of a raw PostgREST message.
+
+Verified after deploy: `newsletter-subscribe` → `503` (provider secrets absent, as expected), old RPC → `401`, `newsletter-confirm?token=<unknown>` → `200` with the "Link already used" page. Gates: `tsc -b` exit 0, oxlint 0/0 on 50 files, vitest 23/23, build clean (main 360.16 kB).
+
+Still required from the operator: a Resend account with a verified sending domain, then `supabase secrets set RESEND_API_KEY=re_... NEWSLETTER_FROM="Piece View <updates@yourdomain>"`. No redeploy is needed for secrets; signup starts working on the next request.
+
 ## Pending / next checks
 
+- Newsletter mail is wired end to end but inert until `RESEND_API_KEY` and `NEWSLETTER_FROM` are set in Supabase secrets (verified sending domain first).
 - Register the Paystack **live** webhook (`charge.success`, `charge.failed`) and place one low-value live order, then refund it.
 - Re-enable L3 in Qoder Security settings if the scanner should run on future pushes.
 - On a phone, refresh the production app and confirm the sign-up dialog scrolls with the keyboard open, the customer header shows the signed-in state, and the admin drawer navigation accepts taps.
