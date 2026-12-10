@@ -255,29 +255,6 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
           <span className="checkout-payment-option-copy"><strong>Direct Bank Transfer</strong><small>Transfer directly from your banking app.</small></span>
           <small className="payment-badge-pill">Available</small>
         </label>}
-        {bankTransferIsConfigured && payment === 'Bank Transfer' && <div className="bank-transfer-box">
-          <p className="transfer-instructions">Transfer the exact total to our verified store account below, then enter your sender name to confirm your order.</p>
-          <div className="bank-account-card">
-            <div className="bank-row"><span>Bank Name</span><strong>{bankTransferConfig.bankName}</strong></div>
-            <div className="bank-row"><span>Account Number</span><div className="acct-number-copy"><strong className="number-display">{bankTransferConfig.accountNumber}</strong><button type="button" className="copy-acct-btn" onClick={() => copyAccountNumber(bankTransferConfig.accountNumber)}>{copied ? '✓ Copied' : 'Copy number'}</button></div></div>
-            <div className="bank-row"><span>Account Name</span><strong>{bankTransferConfig.accountName}</strong></div>
-            <div className="bank-row"><span>Amount Due</span><strong className="amount-highlight">₦{(cartTotal + shippingFee).toLocaleString('en-NG')}</strong></div>
-          </div>
-          <div className="transfer-inputs">
-            <label>Sender account name <span className="required-star">*</span>
-              <input value={senderName} onChange={event => setSenderName(event.target.value)} placeholder="e.g. Chioma Adeleke" required={payment === 'Bank Transfer'} />
-            </label>
-            <label>Sender bank name <span>(optional)</span>
-              <input value={senderBank} onChange={event => setSenderBank(event.target.value)} placeholder="e.g. Zenith, Access, Kuda" />
-            </label>
-            <label>Transaction reference or note <span>(optional)</span>
-              <input value={transferRef} onChange={event => setTransferRef(event.target.value)} placeholder="e.g. Session ID or receipt reference" />
-            </label>
-            <label>Payment receipt <span>(optional)</span>
-              <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptFile(event.target.files?.[0] || null)} />
-            </label>
-          </div>
-        </div>}
         <label className={`checkout-payment-option ${payment === 'Pay on delivery' ? 'selected' : ''}`}>
           <input type="radio" name="payment" checked={payment === 'Pay on delivery'} onChange={() => setPayment('Pay on delivery')} />
           <span className="checkout-payment-option-copy"><strong>Pay on delivery</strong><small>Pay when your package arrives in Lagos.</small></span>
@@ -289,6 +266,32 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
         </label>}
         {paystackEnabled && payment === 'Paystack' && <p className="checkout-payment-hint">{paystackIsTest ? 'Test mode only: no real payment will be taken. You’ll be redirected to Paystack’s test checkout.' : 'You’ll be redirected to Paystack’s secure checkout to complete payment. Your card details never touch our servers.'}</p>}
       </fieldset>
+      {/* Rendered after the option list: inside it, opening the panel split the
+          three choices apart and pushed the rest of the form down a phone screen. */}
+      {bankTransferIsConfigured && payment === 'Bank Transfer' && <section className="bank-transfer-box" aria-labelledby="bank-transfer-heading">
+        <h2 className="bank-transfer-box__heading" id="bank-transfer-heading">Transfer details</h2>
+        <p className="transfer-instructions">Transfer the exact total to our verified store account below, then enter your sender name to confirm your order.</p>
+        <div className="bank-account-card">
+          <div className="bank-row"><span>Bank Name</span><strong>{bankTransferConfig.bankName}</strong></div>
+          <div className="bank-row"><span>Account Number</span><div className="acct-number-copy"><strong className="number-display">{bankTransferConfig.accountNumber}</strong><button type="button" className="copy-acct-btn" onClick={() => copyAccountNumber(bankTransferConfig.accountNumber)}>{copied ? '✓ Copied' : 'Copy number'}</button></div></div>
+          <div className="bank-row"><span>Account Name</span><strong>{bankTransferConfig.accountName}</strong></div>
+          <div className="bank-row"><span>Amount Due</span><strong className="amount-highlight">₦{(cartTotal + shippingFee).toLocaleString('en-NG')}</strong></div>
+        </div>
+        <div className="transfer-inputs">
+          <label>Sender account name <span className="required-star">*</span>
+            <input value={senderName} onChange={event => setSenderName(event.target.value)} placeholder="e.g. Chioma Adeleke" required={payment === 'Bank Transfer'} />
+          </label>
+          <label>Sender bank name <span>(optional)</span>
+            <input value={senderBank} onChange={event => setSenderBank(event.target.value)} placeholder="e.g. Zenith, Access, Kuda" />
+          </label>
+          <label>Transaction reference or note <span>(optional)</span>
+            <input value={transferRef} onChange={event => setTransferRef(event.target.value)} placeholder="e.g. Session ID or receipt reference" />
+          </label>
+          <label>Payment receipt <span>(optional)</span>
+            <input type="file" accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf" onChange={event => setReceiptFile(event.target.files?.[0] || null)} />
+          </label>
+        </div>
+      </section>}
       <button className="checkout-submit-button" type="submit" disabled={!cart.length || submitting || catalogLoading || unavailableCartItems.length > 0}>{submitting ? (payment === 'Paystack' ? 'Starting secure payment…' : 'Confirming order…') : payment === 'Paystack' ? 'Continue to secure payment' : payment === 'Bank Transfer' ? 'I Have Made This Transfer' : 'Place order'}</button>
     </form>
     <aside className="cart-summary checkout-summary">

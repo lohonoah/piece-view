@@ -2126,7 +2126,93 @@
   box-shadow: none;
 }
 
-.cx-checkout .acct-number-copy,
+/* The transfer panel continues the choice above it rather than sitting as a
+   stray card in the middle of the form. */
+.cx-checkout .bank-transfer-box {
+  margin: 0 0 20px;
+  padding: clamp(16px, 2.4vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  background: var(--paper-2);
+  min-width: 0;
+}
+
+.cx-checkout .bank-transfer-box__heading {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  color: var(--plum);
+}
+
+.cx-checkout .transfer-instructions {
+  margin: 0 0 16px;
+  color: var(--ink-3);
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.cx-checkout .bank-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+
+.cx-checkout .bank-row > span {
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.cx-checkout .bank-row > strong {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cx-checkout .bank-row:last-child { padding-bottom: 0; border-bottom: 0; }
+
+.cx-checkout .amount-highlight {
+  color: var(--mauve-deep);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The wrapper clips a chip plus a button inside a fixed height on a phone, so it
+   lays out and wraps; only the button keeps the pill styling. */
+.cx-checkout .acct-number-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cx-checkout .number-display {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--paper);
+  color: var(--plum);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .cx-checkout .copy-acct-btn {
   height: 34px;
   padding: 0 12px;
@@ -2138,7 +2224,82 @@
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+  cursor: pointer;
 }
+
+.cx-checkout .transfer-inputs {
+  margin-top: 16px;
+  gap: 12px;
+  min-width: 0;
+}
+
+.cx-checkout .transfer-inputs label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.cx-checkout .transfer-inputs label > span {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.cx-checkout .transfer-inputs input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+
+/* A native file control keeps its own intrinsic width — wider than a phone once
+   the panel is open — which pushed the whole page into sideways scroll. */
+.cx-checkout .transfer-inputs input[type="file"] {
+  display: block;
+  height: auto;
+  min-height: 44px;
+  padding: 9px 11px;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+.cx-checkout .transfer-inputs input[type="file"]::file-selector-button {
+  margin-right: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-2);
+  background: var(--paper);
+  color: var(--plum);
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+/* <fieldset> defaults to min-inline-size: min-content, so a wide child widens the
+   column instead of wrapping. Everything in the payment path must be shrinkable. */
+.cx-checkout .checkout-payment-methods,
+.cx-checkout .checkout-form,
+.cx-checkout .checkout-form-section,
+.cx-checkout .bank-account-card,
+.cx-checkout .checkout-payment-option-copy { min-width: 0; }
+.cx-checkout .checkout-payment-methods { min-inline-size: 0; }
 
 .cx-checkout .checkout-submit-button {
   min-height: 52px;
@@ -2338,6 +2499,15 @@
   .cx-checkout .checkout-summary { position: static; order: -1; top: auto; }
   .cx-checkout .checkout-form { padding: 22px 18px; }
   .cx-checkout .checkout-progress { gap: 16px; }
+  /* Selecting Bank Transfer opens a tall panel on a phone: keep every row stacked
+     and every control full width so nothing breaks the column. */
+  .cx-checkout .bank-transfer-box { padding: 16px 14px; }
+  .cx-checkout .bank-transfer-box__heading { font-size: 17px; }
+  .cx-checkout .bank-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .cx-checkout .acct-number-copy { width: 100%; gap: 10px; }
+  .cx-checkout .copy-acct-btn { flex: 1 1 auto; min-height: 40px; }
+  .cx-checkout .transfer-inputs input { height: 46px; }
+  .cx-checkout .transfer-inputs input[type="file"] { height: auto; }
   .cx-checkout .checkout-signin-card > div { display: grid; }
   .cx-checkout .checkout-signin-card button { width: 100%; }
   .cx-checkout.payment-return-page { margin: 26px 12px; padding: 28px 20px; }

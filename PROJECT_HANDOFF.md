@@ -182,6 +182,21 @@ The storefront is a hash-routed SPA, so a cold visit used to paint a white windo
 - Result: main JS **414.95 kB → 359.98 kB** (120.40 → 107.00 kB gzip), CSS **224.32 kB → 202.41 kB** (38.26 → 34.51 kB gzip), with new on-demand chunks `CheckoutPage` 16.6 kB, `AdminCatalog` 26.8 kB, `AdminOrders` 8.6 kB, `MarketingAdmin` 3.3 kB, `TrackingPage` 2.9 kB.
 - Gates after the change: `tsc -b` exit 0, oxlint 0 warnings / 0 errors (48 files), vitest 23/23, production build clean.
 
+### Checkout bank-transfer panel on mobile (10 December 2026)
+
+Choosing *Direct Bank Transfer* used to shove the checkout around on a phone. Four separate causes, all fixed:
+
+- **Panel inside the fieldset.** The transfer panel rendered between the three radio options, so opening it split "Direct Bank Transfer / Pay on delivery / Paystack" apart. It now renders as its own `<section class="bank-transfer-box">` after the `</fieldset>`, before the submit button, with a real `<h2>` heading.
+- **`<fieldset>` min-inline-size.** A fieldset defaults to `min-inline-size: min-content`, so the wide children the panel added widened the column instead of wrapping — the page scrolled sideways. `.cx-checkout .checkout-payment-methods` now pins `min-inline-size: 0`, and the form, section, account card and option copy all carry `min-width: 0`.
+- **Native file input.** `.checkout-form input:not([type=radio]):not([type=file])` deliberately excludes file inputs, so the receipt control kept its intrinsic width (wider than a 360px phone) and overflowed. It is now `display: block; width: 100%; height: auto; min-height: 44px` with a themed `::file-selector-button`.
+- **`acct-number-copy` styled as a button.** The console skin applied `height: 34px; padding: 0 12px; border` to the *wrapper* as well as the copy button, clipping the number chip and button inside it. The wrapper is now a wrapping flex row with no chrome; only `.copy-acct-btn` keeps the pill.
+
+Also themed: the panel was still on the old beige palette (`#fbfbf9` / `#e7e5de`) with a stray `margin-left: 25px`; it now uses `--paper-2`, `--line`, `--r-3`, a display-font heading, tabular account figures and a stacked layout under 900px with a 40px tap target on the copy button.
+
+Gates: `tsc -b` exit 0, oxlint 0 warnings / 0 errors, vitest 23/23, build clean (`CheckoutPage` chunk 16.77 kB, main 359.98 kB).
+
+Live-payment check after deploy: `PAYSTACK_MODE` in Supabase matches `sha256("live")`, `VITE_PAYSTACK_MODE="live"` and `VITE_PAYSTACK_ENABLED="true"` in Vercel (no BOM), functions `paystack-initialize/verify/webhook` deployed 9 Dec 13:54 UTC at v9/8/8.
+
 ## Pending / next checks
 
 - Register the Paystack **live** webhook (`charge.success`, `charge.failed`) and place one low-value live order, then refund it.
