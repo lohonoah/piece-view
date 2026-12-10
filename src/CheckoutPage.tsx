@@ -300,7 +300,7 @@ export function CheckoutPage({ cart, cartTotal, setOrders, setNotifications, sig
           const itemImage = currentProduct?.image || item.image
           const itemPrice = getWigCustomizationUnitPrice(currentProduct?.price ?? item.price, item.customOptions)
           return <li key={getCartItemKey(item)}>
-            {itemImage ? <img src={itemImage} alt="" /> : <span className="checkout-item-placeholder">PV</span>}
+            {itemImage ? <img src={itemImage} alt="" loading="lazy" decoding="async" /> : <span className="checkout-item-placeholder">PV</span>}
             <span className="checkout-item-details"><strong>{item.name}</strong><small>Qty {item.quantity || 1}</small>{item.customOptions&&<small>{item.customOptions.capSize} cap · {item.customOptions.density} density · {item.customOptions.laceType}</small>}</span>
             <strong>₦{(itemPrice * (item.quantity || 1)).toLocaleString('en-NG')}</strong>
           </li>

@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { X } from 'lucide-react'
 import type { CatalogProduct } from '../catalog'
 import { getWigCustomizationUnitPrice } from '../wigCustomization'
-import { CheckoutPage, PaymentReturnPage } from '../CheckoutPage'
 import type { CartItem } from '../types'
 import { addToCart, toggleWishlistItem } from './cartActions'
 import { CartPage } from './CartPage'
@@ -14,6 +13,16 @@ import { StaticPage } from './StaticPage'
 import { StoreHeader } from './StoreHeader'
 import { WishlistPage } from './WishlistPage'
 import { navigate } from './routing'
+import { applyPageMeta, pageMetaFor } from './pageMeta'
+
+// Checkout is the heaviest customer screen and most visits never reach it, so it
+// is fetched on the route instead of with the storefront shell.
+const LazyCheckoutPage = lazy(() =>
+  import('../CheckoutPage').then(module => ({ default: module.CheckoutPage })),
+)
+const LazyPaymentReturnPage = lazy(() =>
+  import('../CheckoutPage').then(module => ({ default: module.PaymentReturnPage })),
+)
 
 type StoreUser = { name: string; email: string }
 
@@ -103,6 +112,15 @@ export function StoreRoutes({
   }, [])
 
   const activeProducts = catalogProducts.filter(product => product.active !== false)
+  const { title: pageTitle, description: pageDescription, image: pageImage } = pageMetaFor(
+    hash,
+    activeProducts,
+  )
+
+  useEffect(() => {
+    applyPageMeta({ title: pageTitle, description: pageDescription, image: pageImage })
+  }, [pageTitle, pageDescription, pageImage])
+
   const cartCount = cart.reduce((total, item) => total + (item.quantity || 1), 0)
   const cartTotal = cart.reduce((total, item) => {
     const product = activeProducts.find(row => row.name === item.name)
@@ -252,24 +270,30 @@ export function StoreRoutes({
     }
 
     if (hash.startsWith('#/payment/verify')) {
-      return <PaymentReturnPage route={hash} setCart={setCart} />
+      return (
+        <Suspense fallback={<p className="sf-empty" role="status">Confirming your payment…</p>}>
+          <LazyPaymentReturnPage route={hash} setCart={setCart} />
+        </Suspense>
+      )
     }
 
     if (hash.startsWith('#/checkout')) {
       return (
-        <CheckoutPage
-          cart={cart}
-          cartTotal={cartTotal}
-          setOrders={setOrders}
-          setNotifications={setNotifications}
-          signedIn={signedIn}
-          openAuth={openAuth}
-          setCart={setCart}
-          setNotice={setNotice}
-          catalogProducts={catalogProducts}
-          catalogLoading={catalogLoading}
-          currentUser={currentUser}
-        />
+        <Suspense fallback={<p className="sf-empty" role="status">Preparing checkout…</p>}>
+          <LazyCheckoutPage
+            cart={cart}
+            cartTotal={cartTotal}
+            setOrders={setOrders}
+            setNotifications={setNotifications}
+            signedIn={signedIn}
+            openAuth={openAuth}
+            setCart={setCart}
+            setNotice={setNotice}
+            catalogProducts={catalogProducts}
+            catalogLoading={catalogLoading}
+            currentUser={currentUser}
+          />
+        </Suspense>
       )
     }
 
@@ -278,22 +302,54 @@ export function StoreRoutes({
     if (hash.startsWith('#/returns')) return <StaticPage kind="returns" />
     if (hash.startsWith('#/privacy')) return <StaticPage kind="privacy" />
 
+    if (!hash || hash === '#' || hash === '#/' || hash.startsWith('#/home')) {
+      return (
+        <LandingPage
+          catalogProducts={catalogProducts}
+          catalogLoading={catalogLoading}
+          catalogError={catalogError}
+          catalogConfigured={catalogConfigured}
+          retryCatalog={retryCatalog}
+          wishlist={wishlist}
+          onAdd={addProduct}
+          onSave={saveProduct}
+        />
+      )
+    }
+
     return (
-      <LandingPage
-        catalogProducts={catalogProducts}
-        catalogLoading={catalogLoading}
-        catalogError={catalogError}
-        catalogConfigured={catalogConfigured}
-        retryCatalog={retryCatalog}
-        wishlist={wishlist}
-        onAdd={addProduct}
-        onSave={saveProduct}
-      />
+      <section className="sf-static">
+        <header>
+          <p className="pv-eyebrow">Page not found</p>
+          <h1>This page has wandered off</h1>
+          <p>
+            The address you followed is not part of the store. The collection is right where you
+            left it.
+          </p>
+        </header>
+        <div className="sf-static__actions">
+          <button type="button" className="btn" onClick={() => navigate('#/shop')}>
+            Browse the collection
+          </button>
+          <button type="button" className="btn btn--ghost" onClick={() => navigate('#/')}>
+            Back home
+          </button>
+        </div>
+      </section>
     )
   }
 
   return (
     <div className="sf-store">
+      {/* A hash link would be swallowed by the router, so this is a button that
+          moves focus instead of navigating. */}
+      <button
+        type="button"
+        className="sf-skip"
+        onClick={() => document.getElementById('store-main')?.focus()}
+      >
+        Skip to content
+      </button>
       <StoreHeader
         hash={hash}
         signedIn={signedIn}
@@ -303,7 +359,7 @@ export function StoreRoutes({
         cartCount={cartCount}
         wishlistCount={wishlist.length}
       />
-      <main id="store-main">{renderPage()}</main>
+      <main id="store-main" tabIndex={-1}>{renderPage()}</main>
       <SiteFooter />
       {notice && <StoreToast message={notice} dismiss={() => setNotice('')} />}
     </div>

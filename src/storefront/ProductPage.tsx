@@ -80,7 +80,7 @@ export function ProductPage({ product, related, saved, wishlist, onSave, onAdd }
         <div className="sf-pdp__layout">
           <div className="sf-gallery">
             <div className="sf-gallery__main">
-              <img src={product.image} alt={product.name} />
+              <img src={product.image} alt={product.name} decoding="async" fetchPriority="high" />
               {product.tag && <span className="sf-gallery__tag">{product.tag}</span>}
             </div>
             <p className="sf-note" style={{ marginTop: 0, paddingTop: 0, borderTop: 0 }}>

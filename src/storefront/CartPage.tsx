@@ -124,7 +124,7 @@ export function CartPage({
                 return (
                   <article className="sf-line" key={key}>
                     {image ? (
-                      <img className="sf-line__img" src={image} alt={item.name} />
+                      <img className="sf-line__img" src={image} alt={item.name} loading="lazy" decoding="async" />
                     ) : (
                       <div className="sf-line__img" aria-hidden="true" />
                     )}

@@ -1,6 +1,6 @@
 # Piece View Project Handoff
 
-Last updated: 8 December 2026
+Last updated: 10 December 2026
 
 This file records the recent project decisions and shipped work so the next session can continue without retracing this chat.
 
@@ -157,6 +157,30 @@ Audit of the live deployment, then four changes:
 - Verified clean: `npm audit` 0 vulnerabilities, no tracked secrets or `.env` files, every table has RLS, every `security definer` function pins `search_path`, tracking and receipts are scoped to `auth.uid()`, role changes are trigger-guarded, and the admin role is re-checked server-side in the Edge Functions.
 
 Remaining, backend-side only: Supabase email-confirmation and rate-limit settings live in the dashboard, and the newsletter flow has no double opt-in yet.
+
+## Production readiness pass (9 December 2026)
+
+Release-candidate audit across performance, SEO, resilience, accessibility and configuration.
+
+- **Image payload**: the eleven catalog JPEGs were 3456×4838 originals totalling **20.0 MB**. They are now sized for a 1600px card with quality 82 — **2.49 MB total, largest file 518 KB** (an 88% reduction). Every grid keeps its `aspect-ratio`, so the smaller files did not introduce layout shift.
+- **Second-pass loading**: `loading="lazy" decoding="async"` on cart, bag and checkout thumbnails; the hero and product gallery keep `fetchPriority="high"` with `decoding="async"`.
+- **Per-route metadata** (`src/storefront/pageMeta.ts`): the document shell is shared by every hash route, so the file owns a route table plus a product resolver and writes `title`, `description`, `og:*`, `twitter:*` and an absolute `og:image`. Unknown routes report *Page not found*, and the router now renders a real 404 screen instead of the landing page. Covered by `pageMeta.test.ts` (7 cases).
+- **Accessibility**: a *Skip to content* control in front of the header. It is a button rather than an anchor because a `#anchor` link would be swallowed by the hash router; it moves focus to `<main id="store-main" tabIndex={-1}>`.
+- **No-JavaScript fallback**: `index.html` carries a `<noscript>` panel with the concierge address, so a blocked script does not leave a blank page.
+- **Dead weight removed**: `src/index.css` was the untouched Vite template (a `#root` fixed at 1126px, a purple accent, global `h1`/`h2` sizes) that only survived because later sheets overrode it. Its remaining job — the 18px type base every `rem` token depends on — is now an explicit `html { font-size: 112.5% }` in `theme.css`, which preserves the current rendering exactly. `public/icons.svg` and a stray optimisation script were deleted.
+- **Caching**: `/hair/*` now sends `public, max-age=3600, stale-while-revalidate=604800`.
+
+Gates on the current tree: `tsc -b` clean, oxlint 0 warnings / 0 errors, **23/23 tests**, production build clean (CSS 224.3 kB / 38.3 kB gzip, main JS 415.0 kB / 120.4 kB gzip, Supabase 216.0 kB, lazy Analytics 446.6 kB).
+
+### First-paint and first-load pass (10 December 2026)
+
+The storefront is a hash-routed SPA, so a cold visit used to paint a white window until the bundle parsed and then skeletons until Supabase answered.
+
+- **Boot panel** (`index.html`): an inline `<style>` block plus a `#pv-boot` wordmark panel inside `#root`, so the first paint is the paper-coloured atelier mark with a sweeping hairline instead of white. It is removed in `main.tsx` immediately before `createRoot`, which is after the whole module graph has parsed. Inline styles are allowed by the CSP (`style-src 'unsafe-inline'`) but inline scripts are not, so the panel is pure HTML/CSS; the JSON-LD hash is untouched.
+- **Catalogue cache** (`src/storefront/catalogCache.ts`): the last successful catalogue is stored under `pieceview_catalog_cache_v1` with a 7-day TTL and light shape validation. `AppNew` hydrates `catalogProducts` from it, starts with `catalogLoading` already false, and refreshes with `loadCatalog({silent:true})` — skeletons only appear on a genuinely cold cache. Realtime catalogue pushes are silent too, so an admin edit no longer flashes the grid. A failed refresh keeps the cached grid and only surfaces the error panel when nothing has ever been shown (`catalogReadyRef`). Stale stock numbers are safe: `place_order` re-reads `stock_quantity` and rejects an oversold line.
+- **Routes are split**: `AdminCatalog`, `AdminOrders`, `MarketingAdmin`, `TrackingPage` and `CheckoutPage`/`PaymentReturnPage` are now `lazy()` behind `Suspense` with in-context fallbacks. Analytics was already lazy.
+- Result: main JS **414.95 kB → 359.98 kB** (120.40 → 107.00 kB gzip), CSS **224.32 kB → 202.41 kB** (38.26 → 34.51 kB gzip), with new on-demand chunks `CheckoutPage` 16.6 kB, `AdminCatalog` 26.8 kB, `AdminOrders` 8.6 kB, `MarketingAdmin` 3.3 kB, `TrackingPage` 2.9 kB.
+- Gates after the change: `tsc -b` exit 0, oxlint 0 warnings / 0 errors (48 files), vitest 23/23, production build clean.
 
 ## Pending / next checks
 

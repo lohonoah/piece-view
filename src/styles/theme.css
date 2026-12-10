@@ -98,6 +98,8 @@
 }
 
 html {
+  /* The storefront renders on an 18px base; every rem token below depends on it. */
+  font-size: 112.5%;
   scroll-behavior: smooth;
   -webkit-text-size-adjust: 100%;
 }

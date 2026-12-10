@@ -93,6 +93,7 @@ export function LandingPage({
                   src={heroImage}
                   alt={heroProduct ? `Piece View ${heroProduct.name}` : 'Piece View signature lace wig'}
                   fetchPriority="high"
+                  decoding="async"
                 />
               </div>
               <span className="sf-hero__badge">Signature lace</span>

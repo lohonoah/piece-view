@@ -17,6 +17,36 @@
   flex: 1 0 auto;
 }
 
+/* Programmatic focus target for the skip control — a ring around the whole page
+   would be noise, and it cannot be reached by tabbing anyway. */
+.sf-store > #store-main:focus {
+  outline: none;
+}
+
+/* Hidden off-screen until focused, then a pill above the sticky header. */
+.sf-skip {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 200;
+  padding: 10px 20px;
+  border-radius: var(--r-pill);
+  background: var(--plum);
+  color: #f4e6ee;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transform: translateY(-180%);
+  transition: transform var(--dur) var(--ease);
+}
+
+.sf-skip:focus,
+.sf-skip:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid var(--blush);
+  outline-offset: 3px;
+}
+
 .sf-store .checkout-page,
 .sf-store .payment-return-page {
   width: 100%;
